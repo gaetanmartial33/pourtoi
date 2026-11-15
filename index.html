@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Stoa — Sobriété</title>
+<meta name="description" content="Sobriété numérique et mentale, inspirée de Sénèque.">
+<meta name="theme-color" content="#F4F4F0" id="metaTheme">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Stoa">
+<link rel="manifest" id="manifestLink">
+<link rel="icon" id="favicon">
+<link rel="apple-touch-icon" id="appleIcon">
+<style>
+  :root{
+    --bg:#F4F4F0; --ink:#1A1A1A; --mute:#77756F; --line:#CFCDC6; --soft:#E6E5DF;
+    --serif: Georgia, "Iowan Old Style", "Times New Roman", serif;
+    --mono: ui-monospace, "SF Mono", Menlo, Consolas, "Courier New", monospace;
+  }
+  body.soir{ --bg:#161615; --ink:#DCDAD3; --mute:#85837C; --line:#3A3936; --soft:#22221F; }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{background:var(--bg);color:var(--ink)}
+  body{
+    font-family:var(--serif); line-height:1.5; min-height:100vh; min-height:100dvh;
+    padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+    -webkit-font-smoothing:antialiased; -webkit-tap-highlight-color:transparent;
+  }
+  main{max-width:34rem;margin:0 auto;padding:2.5rem 1.5rem 3rem;min-height:100dvh;display:flex;flex-direction:column}
+  header{display:flex;justify-content:space-between;align-items:baseline;font-family:var(--mono);font-size:.72rem;letter-spacing:.08em;color:var(--mute);text-transform:uppercase}
+  .screen{display:none;flex:1;flex-direction:column}
+  .screen.on{display:flex}
+  .mirror{margin-top:2.5rem;padding:.9rem 1rem;border:1px solid var(--line);font-size:.95rem;font-style:italic}
+  .mirror b{font-family:var(--mono);font-style:normal;font-weight:normal}
+  blockquote{margin:3.5rem 0 1rem;font-size:1.55rem;line-height:1.4;letter-spacing:-.005em}
+  blockquote::before{content:"";display:block;width:2rem;border-top:1px solid var(--ink);margin-bottom:1.6rem}
+  cite{display:block;font-style:normal;font-family:var(--mono);font-size:.75rem;color:var(--mute);letter-spacing:.06em;text-transform:uppercase}
+  .tools{margin-top:auto;padding-top:3rem;display:grid;gap:.75rem}
+  button{font:inherit;color:inherit;background:none;border:1px solid var(--ink);padding:1rem;cursor:pointer;border-radius:0;letter-spacing:.12em;font-family:var(--mono);font-size:.85rem;text-transform:uppercase}
+  button:active{background:var(--ink);color:var(--bg)}
+  button:disabled{opacity:.35;cursor:default}
+  button.ghost{border-color:var(--line);color:var(--mute)}
+  .tool-sub{display:block;margin-top:.3rem;font-size:.66rem;color:var(--mute);letter-spacing:.06em}
+  .link{background:none;border:0;padding:.3rem 0;color:var(--mute);text-decoration:underline;text-underline-offset:3px;font-size:.7rem;letter-spacing:.06em}
+  .link:active{background:none;color:var(--ink)}
+  footer{margin-top:2.5rem;display:flex;gap:1.2rem;flex-wrap:wrap;justify-content:center}
+  .center{flex:1;display:flex;flex-direction:column;justify-content:center;text-align:center;gap:1.5rem}
+  .big{font-family:var(--mono);font-size:4.2rem;font-weight:300;letter-spacing:.02em;font-variant-numeric:tabular-nums}
+  .lead{font-size:1.2rem;font-style:italic}
+  .small{font-size:.85rem;color:var(--mute)}
+  .row3{display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem}
+  .row3 button{padding:.9rem .2rem;font-size:.72rem;letter-spacing:.05em}
+  h2{font-weight:normal;font-size:1.6rem;margin:2.5rem 0 .4rem}
+  .pillar{border-top:1px solid var(--line);padding:1.2rem 0}
+  .pillar:last-of-type{border-bottom:1px solid var(--line)}
+  .p-head{display:flex;justify-content:space-between;align-items:center;gap:1rem}
+  .p-name{font-size:1.15rem}
+  .p-desc{display:block;font-size:.8rem;color:var(--mute);font-style:italic}
+  .seg{display:flex;flex-shrink:0}
+  .seg button{padding:.55rem .7rem;font-size:.66rem;letter-spacing:.06em;border-color:var(--line);color:var(--mute)}
+  .seg button+button{border-left:0}
+  .seg button.sel{border-color:var(--ink);background:var(--ink);color:var(--bg)}
+  .auto{font-family:var(--mono);font-size:.62rem;color:var(--mute);letter-spacing:.06em;text-transform:uppercase;margin-top:.4rem}
+  .cost{display:none;margin-top:1rem}
+  .cost.on{display:block}
+  .cost label{display:block;font-style:italic;font-size:.92rem;margin-bottom:.5rem}
+  textarea{width:100%;min-height:4.5rem;font:inherit;font-size:.95rem;color:var(--ink);background:var(--soft);border:1px solid var(--line);padding:.7rem;border-radius:0;resize:vertical}
+  textarea:focus{outline:1px solid var(--ink)}
+  textarea.err{border-color:var(--ink);outline:1px dashed var(--ink)}
+  .seal{margin-top:2rem}
+  .msg{min-height:1.4rem;margin-top:.8rem;font-size:.85rem;font-style:italic;color:var(--mute);text-align:center}
+  .grid{display:grid;grid-template-columns:repeat(10,1fr);gap:5px;margin:1.5rem 0 .8rem}
+  .cell{aspect-ratio:1;border:1px solid var(--line);position:relative}
+  .cell.s0{border-color:var(--mute)}
+  .cell.s1{background:color-mix(in srgb,var(--ink) 25%,transparent);border-color:transparent}
+  .cell.s2{background:color-mix(in srgb,var(--ink) 50%,transparent);border-color:transparent}
+  .cell.s3{background:color-mix(in srgb,var(--ink) 75%,transparent);border-color:transparent}
+  .cell.s4{background:var(--ink);border-color:var(--ink)}
+  .cell.today::after{content:"";position:absolute;left:25%;right:25%;bottom:-6px;border-top:1px solid var(--ink)}
+  .stats{display:flex;justify-content:space-between;font-family:var(--mono);font-size:.75rem;color:var(--mute);letter-spacing:.05em;text-transform:uppercase}
+  .stats b{color:var(--ink);font-weight:normal;font-size:1rem}
+  .legend{font-family:var(--mono);font-size:.62rem;color:var(--mute);margin-top:1rem;letter-spacing:.04em}
+  .sealed-note{margin-top:2.5rem;font-style:italic}
+  input[type=file]{display:none}
+  @media (prefers-reduced-motion:no-preference){ .screen.on{animation:f .4s ease} @keyframes f{from{opacity:0}to{opacity:1}} }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <span id="hDate">—</span>
+    <span id="hMode">—</span>
+  </header>
+
+  <!-- ============ JOUR : ACCUEIL ============ -->
+  <section class="screen" id="sHome">
+    <div class="mirror" id="mirror" hidden></div>
+    <blockquote id="quote"></blockquote>
+    <cite id="author"></cite>
+    <div class="tools">
+      <button id="btnWave">[ Vague ]<span class="tool-sub">Désamorcer une impulsion</span></button>
+      <button id="btnMail">[ Courrier — 15 min ]<span class="tool-sub" id="mailSub">Créneau unique du jour</span></button>
+    </div>
+  </section>
+
+  <!-- ============ JOUR : VAGUE ============ -->
+  <section class="screen" id="sWave">
+    <div class="center">
+      <p class="lead">Une impulsion dure moins de trois minutes.<br>Respire.</p>
+      <div class="big" id="waveClock">60</div>
+      <p class="small" id="waveHint">Nomme ce que tu ressens.</p>
+      <div class="row3">
+        <button data-trig="fatigue">[ Fatigue ]</button>
+        <button data-trig="ennui">[ Ennui / Vide ]</button>
+        <button data-trig="stress">[ Stress ]</button>
+      </div>
+      <button class="link" id="waveBack">Retour</button>
+    </div>
+  </section>
+
+  <!-- ============ JOUR : COURRIER ============ -->
+  <section class="screen" id="sMail">
+    <div class="center" id="mailBody"></div>
+  </section>
+
+  <!-- ============ SOIR : EXAMEN ============ -->
+  <section class="screen" id="sEvening">
+    <blockquote id="quoteEve" style="margin-top:2.5rem;font-size:1.25rem"></blockquote>
+    <cite id="authorEve"></cite>
+    <h2>Examen de conscience</h2>
+    <p class="small">Chaque soir, rends-toi compte de ta journée. Tenu, ou cédé.</p>
+    <div id="pillars" style="margin-top:1.5rem"></div>
+    <button class="seal" id="btnSeal">[ Sceller la journée ]</button>
+    <p class="msg" id="sealMsg"></p>
+  </section>
+
+  <!-- ============ SOIR : GRILLE ============ -->
+  <section class="screen" id="sGrid">
+    <p class="sealed-note" id="sealedNote">La journée est scellée. Ce qui est fait est fait.</p>
+    <h2>Trente jours</h2>
+    <div class="grid" id="grid"></div>
+    <div class="stats">
+      <span>Victoires du mois<br><b id="stWins">0</b></span>
+      <span style="text-align:right">Piliers tenus<br><b id="stPillars">0</b></span>
+    </div>
+    <p class="legend">■ quatre piliers tenus &nbsp;·&nbsp; nuances : partiel &nbsp;·&nbsp; □ non examiné</p>
+    <div style="margin-top:2rem;display:grid;gap:.6rem">
+      <button class="ghost" id="btnEdit">Modifier le bilan</button>
+    </div>
+  </section>
+
+  <footer>
+    <button class="link" id="btnForce">Forcer le mode Soir</button>
+    <button class="link" id="btnExport">Exporter</button>
+    <button class="link" id="btnImport">Importer</button>
+    <input type="file" id="fileImport" accept="application/json,.json">
+  </footer>
+</main>
+
+<script>
+(() => {
+'use strict';
+
+/* ================= CITATIONS ================= */
+const QUOTES = [
+  ["Ce n'est pas que nous ayons peu de temps, c'est que nous en perdons beaucoup.","Sénèque"],
+  ["Hâte-toi de vivre, et compte chaque jour pour une vie entière.","Sénèque"],
+  ["Tout le reste nous est étranger ; le temps seul est à nous.","Sénèque"],
+  ["Nous souffrons plus souvent en imagination que dans la réalité.","Sénèque"],
+  ["Pendant qu'on la remet à plus tard, la vie passe.","Sénèque"],
+  ["Celui qui est partout n'est nulle part.","Sénèque"],
+  ["Ce n'est pas parce que les choses sont difficiles que nous n'osons pas ; c'est parce que nous n'osons pas qu'elles sont difficiles.","Sénèque"],
+  ["Le plus puissant est celui qui se possède lui-même.","Sénèque"],
+  ["Le plus grand obstacle à la vie est l'attente : elle dépend de demain et perd aujourd'hui.","Sénèque"],
+  ["Il n'y a pas de vent favorable pour celui qui ne sait où il va.","Sénèque"],
+  ["Revendique-toi pour toi-même.","Sénèque"],
+  ["Nul n'est libre qui est esclave de son corps.","Sénèque"],
+  ["Personne ne te rendra tes années ; personne ne te rendra à toi-même.","Sénèque"],
+  ["La vie est longue, si l'on sait en user.","Sénèque"],
+  ["Nous n'avons pas reçu une vie brève : c'est nous qui la rendons telle.","Sénèque"],
+  ["La partie de la vie que nous vivons vraiment est petite.","Sénèque"],
+  ["De quel défaut t'es-tu guéri aujourd'hui ? À quel vice as-tu résisté ?","Sénèque"],
+  ["Ce qui importe, ce n'est pas combien de livres tu as, mais combien ils sont bons.","Sénèque"],
+  ["Tu as pouvoir sur ton esprit, non sur les événements. Comprends cela, et tu trouveras la force.","Marc Aurèle"],
+  ["Accomplis chaque action comme si c'était la dernière de ta vie.","Marc Aurèle"],
+  ["L'âme prend la couleur de ses pensées.","Marc Aurèle"],
+  ["Si ce n'est pas convenable, ne le fais pas ; si ce n'est pas vrai, ne le dis pas.","Marc Aurèle"],
+  ["Au point du jour, quand tu as peine à te lever, dis-toi : je m'éveille pour faire œuvre d'homme.","Marc Aurèle"],
+  ["Ne discute plus de ce que doit être un homme de bien. Sois-en un.","Marc Aurèle"],
+  ["Retire-toi en toi-même.","Marc Aurèle"],
+  ["Efface l'imagination. Arrête l'agitation des pantins.","Marc Aurèle"],
+  ["L'obstacle à l'action fait avancer l'action. Ce qui barre la route devient la route.","Marc Aurèle"],
+  ["Limite-toi au présent.","Marc Aurèle"],
+  ["Que de loisir gagne celui qui ne regarde pas ce qu'a dit, fait ou pensé le voisin.","Marc Aurèle"],
+  ["Bientôt tu auras tout oublié ; bientôt tous t'auront oublié.","Marc Aurèle"],
+  ["Parmi les choses, les unes dépendent de nous, les autres n'en dépendent pas.","Épictète"],
+  ["Ce qui trouble les hommes, ce ne sont pas les choses, mais les jugements qu'ils portent sur les choses.","Épictète"],
+  ["Nul n'est libre s'il n'est maître de lui-même.","Épictète"],
+  ["Supporte et abstiens-toi.","Épictète"],
+  ["Ne demande pas que les événements arrivent comme tu le veux ; veuille-les comme ils arrivent.","Épictète"],
+  ["Toute habitude se fortifie par les actes qui lui correspondent.","Épictète"],
+  ["Combien de temps attendras-tu encore pour te juger digne du meilleur ?","Épictète"],
+  ["Quand une impression te saisit, dis-lui : attends un peu, laisse-moi voir qui tu es.","Épictète"],
+  ["On ne peut apprendre ce que l'on croit déjà savoir.","Épictète"],
+  ["Si tu veux progresser, accepte de paraître insensé à propos des choses extérieures.","Épictète"]
+];
+
+const PILLARS = [
+  {id:'bruit',    name:'Le Bruit',    desc:'Sobriété YouTube / écrans'},
+  {id:'sucre',    name:'Le Sucre',    desc:'Maîtrise alimentaire'},
+  {id:'corps',    name:'Le Corps',    desc:'Sport, maîtrise des pulsions'},
+  {id:'courrier', name:'Le Courrier', desc:'Créneau unique de 15 minutes'}
+];
+
+const MAIL_MS = 15 * 60 * 1000;
+const WAVE_S = 60;
+const DAY_START_H = 5, EVE_START_H = 20;
+const KEY = 'stoa.v1';
+
+/* ================= STOCKAGE ================= */
+function load(){
+  try { const d = JSON.parse(localStorage.getItem(KEY)); if (d && d.days) return d; } catch(e){}
+  return {version:1, days:{}};
+}
+let db = load();
+function save(){ try { localStorage.setItem(KEY, JSON.stringify(db)); } catch(e){} }
+
+/* La « journée » commence à 05h : de 00h à 04h59, on reste sur la veille. */
+function dayKeyOf(date){
+  const d = new Date(date.getTime() - DAY_START_H * 3600e3);
+  return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+}
+const todayKey = () => dayKeyOf(new Date());
+function day(k = todayKey()){
+  if (!db.days[k]) db.days[k] = {opens:0, waves:[], mail:null, review:null};
+  return db.days[k];
+}
+function parseKey(k){ const [y,m,d] = k.split('-').map(Number); return new Date(y, m-1, d, 12); }
+
+/* ================= ÉTAT / MODE ================= */
+let forcedEvening = false;
+const isEveningHour = () => { const h = new Date().getHours(); return h >= EVE_START_H || h < DAY_START_H; };
+const isEvening = () => forcedEvening || isEveningHour();
+
+const $ = id => document.getElementById(id);
+function show(id){
+  document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id));
+  window.scrollTo(0,0);
+}
+
+function applyTheme(){
+  const eve = isEvening();
+  document.body.classList.toggle('soir', eve);
+  $('metaTheme').content = eve ? '#161615' : '#F4F4F0';
+  $('hMode').textContent = eve ? 'Soir · Examen' : 'Jour · Bouclier';
+  $('btnForce').textContent = forcedEvening ? 'Revenir au mode Jour' : 'Forcer le mode Soir';
+  $('btnForce').hidden = isEveningHour() && !forcedEvening;
+  const d = parseKey(todayKey());
+  $('hDate').textContent = d.toLocaleDateString('fr-FR', {weekday:'long', day:'numeric', month:'long'});
+}
+
+/* ================= CITATION DU JOUR (fixe) ================= */
+function quoteOfDay(){
+  const d = parseKey(todayKey());
+  const start = new Date(d.getFullYear(), 0, 1, 12);
+  const doy = Math.round((d - start) / 864e5);
+  return QUOTES[(doy + d.getFullYear() * 7) % QUOTES.length];
+}
+
+/* ================= COMPTEUR D'OUVERTURES ================= */
+function countOpen(){ day().opens++; save(); }
+let hiddenAt = null;
+
+/* ================= COURRIER ================= */
+let mailTick = null;
+function mailCheckExpiry(){
+  const m = day().mail;
+  if (m && m.status === 'running' && Date.now() - m.start > MAIL_MS){
+    m.status = 'fail'; m.end = m.start + MAIL_MS; save();
+  }
+  return m;
+}
+function mailSucceed(){
+  const m = day().mail;
+  if (m && m.status === 'running' && Date.now() - m.start <= MAIL_MS){
+    m.status = 'success'; m.end = Date.now(); save();
+  }
+}
+const fmt = ms => { const s = Math.max(0, Math.ceil(ms/1000)); return String(Math.floor(s/60)).padStart(2,'0') + ':' + String(s%60).padStart(2,'0'); };
+
+function renderMailSub(){
+  const m = mailCheckExpiry();
+  $('mailSub').textContent =
+    !m ? 'Créneau unique du jour' :
+    m.status === 'running' ? 'En cours — ' + fmt(MAIL_MS - (Date.now() - m.start)) :
+    m.status === 'success' ? 'Réussi — créneau clos' : 'Échoué — créneau clos';
+}
+
+function renderMail(){
+  clearInterval(mailTick);
+  const m = mailCheckExpiry();
+  const body = $('mailBody');
+  if (!m){
+    body.innerHTML = `
+      <p class="lead">Un seul créneau. Quinze minutes.<br>Traite, réponds, ferme.</p>
+      <div class="big">15:00</div>
+      <p class="small">Un essai par jour. Le chrono ne s'arrête pas si tu quittes l'app.<br>Revenir ici avant la fin vaut validation.</p>
+      <button id="mailStart">[ Lancer ]</button>
+      <button class="link" data-back>Retour</button>`;
+    $('mailStart').onclick = () => { day().mail = {start: Date.now(), status:'running'}; save(); renderMail(); };
+  } else if (m.status === 'running'){
+    body.innerHTML = `
+      <p class="lead">Le courrier, et rien d'autre.</p>
+      <div class="big" id="mailClock">${fmt(MAIL_MS - (Date.now() - m.start))}</div>
+      <button id="mailDone">[ J'ai terminé à temps ]</button>
+      <button class="link" data-back>Retour</button>`;
+    $('mailDone').onclick = () => { mailSucceed(); renderMail(); };
+    mailTick = setInterval(() => {
+      const mm = mailCheckExpiry();
+      if (mm.status !== 'running'){ renderMail(); return; }
+      $('mailClock').textContent = fmt(MAIL_MS - (Date.now() - mm.start));
+    }, 250);
+  } else {
+    const ok = m.status === 'success';
+    const used = fmt(m.end - m.start);
+    body.innerHTML = `
+      <div class="big">${ok ? used : '00:00'}</div>
+      <p class="lead">${ok ? 'Fait, dans le temps imparti.' : 'Temps dépassé.'}</p>
+      <p class="small">${ok ? 'Le pilier Courrier est tenu pour ce soir.' : 'Le pilier Courrier est marqué cédé. Tu pourras le reconsidérer ce soir.'}<br>Le créneau du jour est clos.</p>
+      <button class="link" data-back>Retour</button>`;
+  }
+  body.querySelectorAll('[data-back]').forEach(b => b.onclick = goHome);
+}
+
+/* ================= VAGUE ================= */
+let waveTick = null, waveEnd = 0;
+function startWave(){
+  waveEnd = Date.now() + WAVE_S * 1000;
+  $('waveClock').textContent = WAVE_S;
+  $('waveHint').textContent = 'Nomme ce que tu ressens.';
+  show('sWave');
+  clearInterval(waveTick);
+  waveTick = setInterval(() => {
+    const s = Math.max(0, Math.ceil((waveEnd - Date.now())/1000));
+    $('waveClock').textContent = s;
+    if (s === 0){ clearInterval(waveTick); $('waveHint').textContent = 'La vague est passée. Qu\'était-ce ?'; }
+  }, 250);
+}
+document.querySelectorAll('[data-trig]').forEach(b => b.onclick = () => {
+  day().waves.push({t: Date.now(), type: b.dataset.trig}); save();
+  clearInterval(waveTick); goHome();
+});
+$('waveBack').onclick = () => { clearInterval(waveTick); goHome(); };
+
+/* ================= ACCUEIL (JOUR) ================= */
+function goHome(){
+  clearInterval(mailTick);
+  if (isEvening()) return renderEvening();
+  const [q, a] = quoteOfDay();
+  $('quote').textContent = '« ' + q + ' »';
+  $('author').textContent = a;
+  const n = day().opens;
+  const mir = $('mirror');
+  if (n >= 3){
+    mir.hidden = false;
+    mir.innerHTML = `Tu es déjà venu ici <b>${n}</b> fois aujourd'hui. Rien n'a changé. Pose cet écran.`;
+  } else mir.hidden = true;
+  renderMailSub();
+  show('sHome');
+}
+$('btnWave').onclick = startWave;
+$('btnMail').onclick = () => { renderMail(); show('sMail'); };
+
+/* ================= EXAMEN DU SOIR ================= */
+let draft = null;
+function renderEvening(forceEdit = false){
+  const d = day();
+  if (d.review && d.review.sealed && !forceEdit) return renderGrid();
+  const [q, a] = quoteOfDay();
+  $('quoteEve').textContent = '« ' + q + ' »';
+  $('authorEve').textContent = a;
+
+  const m = mailCheckExpiry();
+  const prev = d.review || {};
+  draft = {held:{}, cost:{}};
+  PILLARS.forEach(p => {
+    draft.held[p.id] = prev.held ? prev.held[p.id] : undefined;
+    draft.cost[p.id] = prev.cost ? (prev.cost[p.id] || '') : '';
+  });
+  let autoNote = '';
+  if (draft.held.courrier === undefined && m){
+    if (m.status === 'success'){ draft.held.courrier = true;  autoNote = 'Pré-rempli : chrono réussi'; }
+    if (m.status === 'fail')   { draft.held.courrier = false; autoNote = 'Pré-rempli : temps dépassé'; }
+    if (m.status === 'running'){ autoNote = 'Chrono en cours'; }
+  } else if (!m) autoNote = 'Créneau non lancé aujourd\'hui';
+
+  const wrap = $('pillars');
+  wrap.innerHTML = '';
+  PILLARS.forEach(p => {
+    const el = document.createElement('div');
+    el.className = 'pillar';
+    el.innerHTML = `
+      <div class="p-head">
+        <div><span class="p-name">${p.name}</span><span class="p-desc">${p.desc}</span></div>
+        <div class="seg">
+          <button data-v="1">Tenu</button><button data-v="0">Cédé</button>
+        </div>
+      </div>
+      ${p.id === 'courrier' && autoNote ? `<div class="auto">${autoNote} · modifiable</div>` : ''}
+      <div class="cost">
+        <label for="c-${p.id}">Quel a été le coût réel de cet écart sur ton énergie ?</label>
+        <textarea id="c-${p.id}" placeholder="Sois précis. Sois honnête."></textarea>
+      </div>`;
+    const btns = el.querySelectorAll('.seg button');
+    const cost = el.querySelector('.cost');
+    const ta = el.querySelector('textarea');
+    ta.value = draft.cost[p.id];
+    ta.oninput = () => { draft.cost[p.id] = ta.value; ta.classList.remove('err'); };
+    const sync = () => {
+      const v = draft.held[p.id];
+      btns[0].classList.toggle('sel', v === true);
+      btns[1].classList.toggle('sel', v === false);
+      cost.classList.toggle('on', v === false);
+    };
+    btns.forEach(b => b.onclick = () => { draft.held[p.id] = b.dataset.v === '1'; sync(); $('sealMsg').textContent=''; });
+    sync();
+    wrap.appendChild(el);
+  });
+  $('sealMsg').textContent = '';
+  show('sEvening');
+}
+
+$('btnSeal').onclick = () => {
+  const missing = PILLARS.filter(p => draft.held[p.id] === undefined);
+  if (missing.length){ $('sealMsg').textContent = 'Examine chaque pilier : ' + missing.map(p=>p.name).join(', ') + '.'; return; }
+  const noCost = PILLARS.filter(p => draft.held[p.id] === false && !draft.cost[p.id].trim());
+  if (noCost.length){
+    noCost.forEach(p => $('c-'+p.id).classList.add('err'));
+    $('c-'+noCost[0].id).focus();
+    $('sealMsg').textContent = 'Un écart sans prix reconnu n\'est pas examiné.';
+    return;
+  }
+  const cost = {};
+  PILLARS.forEach(p => { if (draft.held[p.id] === false) cost[p.id] = draft.cost[p.id].trim(); });
+  day().review = {held: {...draft.held}, cost, sealed: true, at: Date.now()};
+  save();
+  renderGrid();
+};
+
+/* ================= GRILLE 30 JOURS ================= */
+function renderGrid(){
+  const g = $('grid'); g.innerHTML = '';
+  const today = parseKey(todayKey());
+  for (let i = 29; i >= 0; i--){
+    const dt = new Date(today); dt.setDate(today.getDate() - i);
+    const k = dayKeyOf(new Date(dt.getTime() + DAY_START_H*3600e3));
+    const r = db.days[k] && db.days[k].review;
+    const c = document.createElement('div');
+    c.className = 'cell';
+    let label = dt.toLocaleDateString('fr-FR',{day:'numeric',month:'short'});
+    if (r && r.sealed){
+      const n = PILLARS.filter(p => r.held[p.id]).length;
+      c.classList.add('s' + n);
+      label += ' — ' + n + '/4';
+    } else label += ' — non examiné';
+    if (i === 0) c.classList.add('today');
+    c.title = label; c.setAttribute('aria-label', label);
+    g.appendChild(c);
+  }
+  const ym = todayKey().slice(0,7);
+  let wins = 0, held = 0, total = 0;
+  Object.entries(db.days).forEach(([k, d]) => {
+    if (!k.startsWith(ym) || !d.review || !d.review.sealed) return;
+    const n = PILLARS.filter(p => d.review.held[p.id]).length;
+    held += n; total += PILLARS.length;
+    if (n === PILLARS.length) wins++;
+  });
+  $('stWins').textContent = wins;
+  $('stPillars').textContent = held + ' / ' + total;
+  $('sealedNote').hidden = !(day().review && day().review.sealed);
+  show('sGrid');
+}
+$('btnEdit').onclick = () => renderEvening(true);
+
+/* ================= BASCULE / EXPORT / IMPORT ================= */
+$('btnForce').onclick = () => { forcedEvening = !forcedEvening; applyTheme(); goHome(); };
+
+$('btnExport').onclick = () => {
+  const blob = new Blob([JSON.stringify(db, null, 2)], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'stoa-' + todayKey() + '.json';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+};
+$('btnImport').onclick = () => $('fileImport').click();
+$('fileImport').onchange = e => {
+  const f = e.target.files[0]; if (!f) return;
+  const rd = new FileReader();
+  rd.onload = () => {
+    try {
+      const data = JSON.parse(rd.result);
+      if (!data || typeof data.days !== 'object') throw 0;
+      if (!confirm('Remplacer l\'historique actuel par ce fichier ?')) return;
+      db = data; save(); goHome();
+    } catch(_){ alert('Fichier invalide.'); }
+    e.target.value = '';
+  };
+  rd.readAsText(f);
+};
+
+/* ================= VISIBILITÉ : retour dans l'app ================= */
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden){ hiddenAt = Date.now(); return; }
+  const away = hiddenAt ? Date.now() - hiddenAt : 0;
+  hiddenAt = null;
+  // Revenir dans l'app pendant le créneau = courrier terminé à temps
+  if (away > 3000) mailSucceed();
+  // Une absence de plus de 30 s compte comme une nouvelle ouverture
+  if (away > 30000) countOpen();
+  applyTheme();
+  const cur = document.querySelector('.screen.on');
+  if (cur && cur.id === 'sMail') renderMail();
+  else if (cur && (cur.id === 'sHome' || away > 30000)) goHome();
+});
+
+/* ================= PWA : manifest + icônes générés ================= */
+function makeIcon(size){
+  const c = document.createElement('canvas'); c.width = c.height = size;
+  const x = c.getContext('2d');
+  x.fillStyle = '#F4F4F0'; x.fillRect(0,0,size,size);
+  x.fillStyle = '#1A1A1A';
+  x.font = `${Math.round(size*.58)}px Georgia, serif`;
+  x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.fillText('S', size/2, size/2 + size*.03);
+  x.fillRect(size*.3, size*.8, size*.4, Math.max(1, size*.012));
+  return c.toDataURL('image/png');
+}
+try {
+  const i192 = makeIcon(192), i512 = makeIcon(512), i180 = makeIcon(180);
+  $('favicon').href = i192;
+  $('appleIcon').href = i180;
+  const base = location.href.split('#')[0].split('?')[0];
+  const manifest = {
+    name:'Stoa — Sobriété', short_name:'Stoa', lang:'fr',
+    start_url: base, scope: base.replace(/[^/]*$/, ''),
+    display:'standalone', orientation:'portrait',
+    background_color:'#F4F4F0', theme_color:'#F4F4F0',
+    icons:[{src:i192,sizes:'192x192',type:'image/png',purpose:'any maskable'},
+           {src:i512,sizes:'512x512',type:'image/png',purpose:'any maskable'}]
+  };
+  $('manifestLink').href = URL.createObjectURL(new Blob([JSON.stringify(manifest)], {type:'application/manifest+json'}));
+} catch(e){}
+
+/* Service worker optionnel (hors-ligne) : actif seulement si sw.js existe à côté. */
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')){
+  fetch('sw.js', {method:'HEAD'}).then(r => { if (r.ok) navigator.serviceWorker.register('sw.js'); }).catch(()=>{});
+}
+
+/* ================= DÉMARRAGE ================= */
+countOpen();
+applyTheme();
+goHome();
+setInterval(() => {               // bascule automatique à 20h / 05h
+  const wasEve = document.body.classList.contains('soir');
+  applyTheme();
+  const cur = document.querySelector('.screen.on');
+  if (wasEve !== isEvening() && cur && cur.id !== 'sWave' && cur.id !== 'sMail') goHome();
+}, 60000);
+})();
+</script>
+</body>
+</html>
