@@ -100,7 +100,7 @@
     <cite id="author"></cite>
     <div class="tools">
       <button id="btnWave">[ Vague ]<span class="tool-sub">Désamorcer une impulsion</span></button>
-      <button id="btnMail">[ Courrier — 15 min ]<span class="tool-sub" id="mailSub">Créneau unique du jour</span></button>
+      <button id="btnMail">[ Courrier — 2 × 5 min ]<span class="tool-sub" id="mailSub">Midi · Soir</span></button>
     </div>
   </section>
 
@@ -152,6 +152,7 @@
 
   <footer>
     <button class="link" id="btnForce">Forcer le mode Soir</button>
+    <button class="link" id="btnRemind">Rappel du soir</button>
     <button class="link" id="btnExport">Exporter</button>
     <button class="link" id="btnImport">Importer</button>
     <input type="file" id="fileImport" accept="application/json,.json">
@@ -208,12 +209,17 @@ const QUOTES = [
 
 const PILLARS = [
   {id:'bruit',    name:'Le Bruit',    desc:'Sobriété YouTube / écrans'},
-  {id:'sucre',    name:'Le Sucre',    desc:'Maîtrise alimentaire'},
+  {id:'sucre',    name:'Le Sucre',    desc:'Maîtrise alimentaire',
+   exceptions:['Cuisiné pour moi','Pendant le sport']},
   {id:'corps',    name:'Le Corps',    desc:'Sport, maîtrise des pulsions'},
-  {id:'courrier', name:'Le Courrier', desc:'Créneau unique de 15 minutes'}
+  {id:'courrier', name:'Le Courrier', desc:'Deux créneaux de 5 minutes'}
 ];
 
-const MAIL_MS = 15 * 60 * 1000;
+const MAIL_MS = 5 * 60 * 1000;
+const SLOTS = [
+  {id:'midi', name:'Midi', label:'midi',  from:11, to:16},
+  {id:'soir', name:'Soir', label:'soir',  from:16, to:20}
+];
 const WAVE_S = 60;
 const DAY_START_H = 5, EVE_START_H = 20;
 const KEY = 'stoa.v1';
@@ -233,7 +239,8 @@ function dayKeyOf(date){
 }
 const todayKey = () => dayKeyOf(new Date());
 function day(k = todayKey()){
-  if (!db.days[k]) db.days[k] = {opens:0, waves:[], mail:null, review:null};
+  if (!db.days[k]) db.days[k] = {opens:0, waves:[], mails:{}, review:null};
+  if (!db.days[k].mails) db.days[k].mails = {};
   return db.days[k];
 }
 function parseKey(k){ const [y,m,d] = k.split('-').map(Number); return new Date(y, m-1, d, 12); }
@@ -270,65 +277,92 @@ function quoteOfDay(){
 
 /* ================= COMPTEUR D'OUVERTURES ================= */
 function countOpen(){ day().opens++; save(); }
-let hiddenAt = null;
+let hiddenAt = null, hiddenMail = false;
 
-/* ================= COURRIER ================= */
+/* ================= COURRIER (2 créneaux de 5 min) ================= */
 let mailTick = null;
+const currentSlot = () => { const h = new Date().getHours(); return SLOTS.find(sl => h >= sl.from && h < sl.to) || null; };
+const nextSlot = () => { const h = new Date().getHours(); return SLOTS.find(sl => h < sl.from) || null; };
 function mailCheckExpiry(){
-  const m = day().mail;
-  if (m && m.status === 'running' && Date.now() - m.start > MAIL_MS){
-    m.status = 'fail'; m.end = m.start + MAIL_MS; save();
-  }
-  return m;
+  const ms = day().mails;
+  let changed = false;
+  Object.values(ms).forEach(m => {
+    if (m.status === 'running' && Date.now() - m.start > MAIL_MS){ m.status = 'fail'; m.end = m.start + MAIL_MS; changed = true; }
+  });
+  if (changed) save();
+  return ms;
+}
+function runningMail(){
+  const ms = mailCheckExpiry();
+  const id = Object.keys(ms).find(k => ms[k].status === 'running');
+  return id ? {id, m: ms[id]} : null;
 }
 function mailSucceed(){
-  const m = day().mail;
-  if (m && m.status === 'running' && Date.now() - m.start <= MAIL_MS){
-    m.status = 'success'; m.end = Date.now(); save();
-  }
+  const r = runningMail();
+  if (r && Date.now() - r.m.start <= MAIL_MS){ r.m.status = 'success'; r.m.end = Date.now(); save(); }
 }
 const fmt = ms => { const s = Math.max(0, Math.ceil(ms/1000)); return String(Math.floor(s/60)).padStart(2,'0') + ':' + String(s%60).padStart(2,'0'); };
+const slotMark = m => !m ? '·' : m.status === 'running' ? '●' : m.status === 'success' ? '✓' : '✗';
 
 function renderMailSub(){
-  const m = mailCheckExpiry();
-  $('mailSub').textContent =
-    !m ? 'Créneau unique du jour' :
-    m.status === 'running' ? 'En cours — ' + fmt(MAIL_MS - (Date.now() - m.start)) :
-    m.status === 'success' ? 'Réussi — créneau clos' : 'Échoué — créneau clos';
+  const ms = mailCheckExpiry();
+  const r = runningMail();
+  $('mailSub').textContent = r
+    ? 'En cours — ' + fmt(MAIL_MS - (Date.now() - r.m.start))
+    : SLOTS.map(sl => sl.name + ' ' + slotMark(ms[sl.id])).join('\u2003\u2003');
+}
+
+function slotsLine(){
+  const ms = mailCheckExpiry();
+  return SLOTS.map(sl => `${sl.name} ${String(sl.from).padStart(2,'0')}h–${sl.to}h ${slotMark(ms[sl.id])}`).join(' &nbsp;·&nbsp; ');
 }
 
 function renderMail(){
   clearInterval(mailTick);
-  const m = mailCheckExpiry();
   const body = $('mailBody');
-  if (!m){
+  const r = runningMail();
+  const ms = day().mails;
+  const back = `<p class="small" style="font-family:var(--mono);font-size:.7rem">${slotsLine()}</p><button class="link" data-back>Retour</button>`;
+
+  if (r){
     body.innerHTML = `
-      <p class="lead">Un seul créneau. Quinze minutes.<br>Traite, réponds, ferme.</p>
-      <div class="big">15:00</div>
-      <p class="small">Un essai par jour. Le chrono ne s'arrête pas si tu quittes l'app.<br>Revenir ici avant la fin vaut validation.</p>
-      <button id="mailStart">[ Lancer ]</button>
-      <button class="link" data-back>Retour</button>`;
-    $('mailStart').onclick = () => { day().mail = {start: Date.now(), status:'running'}; save(); renderMail(); };
-  } else if (m.status === 'running'){
-    body.innerHTML = `
-      <p class="lead">Le courrier, et rien d'autre.</p>
-      <div class="big" id="mailClock">${fmt(MAIL_MS - (Date.now() - m.start))}</div>
-      <button id="mailDone">[ J'ai terminé à temps ]</button>
-      <button class="link" data-back>Retour</button>`;
+      <p class="lead">Le courrier, et rien d'autre.<br>Trie. Ce qui est long attendra.</p>
+      <div class="big" id="mailClock">${fmt(MAIL_MS - (Date.now() - r.m.start))}</div>
+      <button id="mailDone">[ J'ai terminé à temps ]</button>${back}`;
     $('mailDone').onclick = () => { mailSucceed(); renderMail(); };
     mailTick = setInterval(() => {
-      const mm = mailCheckExpiry();
-      if (mm.status !== 'running'){ renderMail(); return; }
-      $('mailClock').textContent = fmt(MAIL_MS - (Date.now() - mm.start));
+      const rr = runningMail();
+      if (!rr){ renderMail(); return; }
+      $('mailClock').textContent = fmt(MAIL_MS - (Date.now() - rr.m.start));
     }, 250);
   } else {
-    const ok = m.status === 'success';
-    const used = fmt(m.end - m.start);
-    body.innerHTML = `
-      <div class="big">${ok ? used : '00:00'}</div>
-      <p class="lead">${ok ? 'Fait, dans le temps imparti.' : 'Temps dépassé.'}</p>
-      <p class="small">${ok ? 'Le pilier Courrier est tenu pour ce soir.' : 'Le pilier Courrier est marqué cédé. Tu pourras le reconsidérer ce soir.'}<br>Le créneau du jour est clos.</p>
-      <button class="link" data-back>Retour</button>`;
+    const sl = currentSlot();
+    const m = sl && ms[sl.id];
+    if (sl && !m){
+      body.innerHTML = `
+        <p class="lead">Créneau du ${sl.label}. Cinq minutes.<br>Trie, réponds court, ferme.</p>
+        <div class="big">05:00</div>
+        <p class="small">Un essai par créneau. Le chrono continue si tu quittes l'app.<br>Revenir ici avant la fin vaut validation.</p>
+        <button id="mailStart">[ Lancer ]</button>${back}`;
+      $('mailStart').onclick = () => {
+        const d = day();
+        d.mails[sl.id] = {start: Date.now(), status:'running'};
+        d.opens = Math.max(0, d.opens - 1);   // une ouverture pour le courrier n'est pas une rechute
+        save(); renderMail();
+      };
+    } else if (m){
+      const ok = m.status === 'success';
+      const nx = nextSlot();
+      body.innerHTML = `
+        <div class="big">${ok ? fmt(m.end - m.start) : '00:00'}</div>
+        <p class="lead">${ok ? 'Fait, dans le temps imparti.' : 'Temps dépassé.'}</p>
+        <p class="small">Le créneau du ${sl.label} est clos.${nx ? '<br>Prochain : ' + nx.label + ', à ' + nx.from + 'h.' : '<br>Plus de courrier aujourd\'hui.'}</p>${back}`;
+    } else {
+      const nx = nextSlot();
+      body.innerHTML = `
+        <p class="lead">Ce n'est pas l'heure du courrier.</p>
+        <p class="small">${nx ? 'Prochain créneau : ' + nx.label + ', à ' + nx.from + 'h.' : 'Les créneaux du jour sont passés.'}<br>Rien ne presse autant que tu le crois.</p>${back}`;
+    }
   }
   body.querySelectorAll('[data-back]').forEach(b => b.onclick = goHome);
 }
@@ -373,6 +407,10 @@ $('btnWave').onclick = startWave;
 $('btnMail').onclick = () => { renderMail(); show('sMail'); };
 
 /* ================= EXAMEN DU SOIR ================= */
+function monthExceptions(pid){
+  const ym = todayKey().slice(0,7), tk = todayKey();
+  return Object.entries(db.days).filter(([k,d]) => k.startsWith(ym) && k !== tk && d.review && d.review.exc && d.review.exc[pid]).length;
+}
 let draft = null;
 function renderEvening(forceEdit = false){
   const d = day();
@@ -381,19 +419,21 @@ function renderEvening(forceEdit = false){
   $('quoteEve').textContent = '« ' + q + ' »';
   $('authorEve').textContent = a;
 
-  const m = mailCheckExpiry();
+  const mails = Object.values(mailCheckExpiry());
   const prev = d.review || {};
-  draft = {held:{}, cost:{}};
+  draft = {held:{}, cost:{}, exc:{}};
   PILLARS.forEach(p => {
     draft.held[p.id] = prev.held ? prev.held[p.id] : undefined;
     draft.cost[p.id] = prev.cost ? (prev.cost[p.id] || '') : '';
+    if (p.exceptions) draft.exc[p.id] = prev.exc && prev.exc[p.id] ? {...prev.exc[p.id]} : null;
   });
   let autoNote = '';
-  if (draft.held.courrier === undefined && m){
-    if (m.status === 'success'){ draft.held.courrier = true;  autoNote = 'Pré-rempli : chrono réussi'; }
-    if (m.status === 'fail')   { draft.held.courrier = false; autoNote = 'Pré-rempli : temps dépassé'; }
-    if (m.status === 'running'){ autoNote = 'Chrono en cours'; }
-  } else if (!m) autoNote = 'Créneau non lancé aujourd\'hui';
+  const nFail = mails.filter(m => m.status === 'fail').length;
+  const nOk = mails.filter(m => m.status === 'success').length;
+  if (draft.held.courrier === undefined){
+    if (nFail){ draft.held.courrier = false; autoNote = 'Pré-rempli : ' + nFail + ' créneau(x) dépassé(s)'; }
+    else { draft.held.courrier = true; autoNote = nOk ? 'Pré-rempli : ' + nOk + ' créneau(x) tenu(s)' : 'Pré-rempli : aucun créneau utilisé'; }
+  }
 
   const wrap = $('pillars');
   wrap.innerHTML = '';
@@ -404,26 +444,49 @@ function renderEvening(forceEdit = false){
       <div class="p-head">
         <div><span class="p-name">${p.name}</span><span class="p-desc">${p.desc}</span></div>
         <div class="seg">
-          <button data-v="1">Tenu</button><button data-v="0">Cédé</button>
+          <button data-v="1">Tenu</button>${p.exceptions ? '<button data-v="e">Exception</button>' : ''}<button data-v="0">Cédé</button>
         </div>
       </div>
       ${p.id === 'courrier' && autoNote ? `<div class="auto">${autoNote} · modifiable</div>` : ''}
+      ${p.exceptions ? `<div class="auto">Exceptions ce mois : ${monthExceptions(p.id)}</div>
+      <div class="cost exc">
+        <label>Exception permise, à une condition : l'écrire.</label>
+        <div class="seg" style="margin-bottom:.7rem">${p.exceptions.map(r => `<button data-r="${r}">${r}</button>`).join('')}</div>
+        <textarea id="e-${p.id}" placeholder="Qui, quoi, en quelle quantité."></textarea>
+      </div>` : ''}
       <div class="cost">
         <label for="c-${p.id}">Quel a été le coût réel de cet écart sur ton énergie ?</label>
         <textarea id="c-${p.id}" placeholder="Sois précis. Sois honnête."></textarea>
       </div>`;
-    const btns = el.querySelectorAll('.seg button');
-    const cost = el.querySelector('.cost');
-    const ta = el.querySelector('textarea');
+    const btns = el.querySelectorAll('.p-head .seg button');
+    const cost = el.querySelector('.cost:not(.exc)');
+    const ta = el.querySelector('#c-' + p.id);
     ta.value = draft.cost[p.id];
     ta.oninput = () => { draft.cost[p.id] = ta.value; ta.classList.remove('err'); };
+    const excBox = el.querySelector('.cost.exc');
+    const rBtns = excBox ? excBox.querySelectorAll('[data-r]') : [];
+    const eta = excBox ? excBox.querySelector('textarea') : null;
+    if (eta){
+      eta.value = draft.exc[p.id] ? draft.exc[p.id].note || '' : '';
+      eta.oninput = () => { if (draft.exc[p.id]) draft.exc[p.id].note = eta.value; eta.classList.remove('err'); };
+      rBtns.forEach(b => b.onclick = () => { if (draft.exc[p.id]) draft.exc[p.id].reason = b.dataset.r; sync(); $('sealMsg').textContent=''; });
+    }
     const sync = () => {
-      const v = draft.held[p.id];
-      btns[0].classList.toggle('sel', v === true);
-      btns[1].classList.toggle('sel', v === false);
+      const v = draft.held[p.id], ex = !!draft.exc[p.id];
+      btns.forEach(b => b.classList.toggle('sel',
+        b.dataset.v === 'e' ? (v === true && ex) : b.dataset.v === '1' ? (v === true && !ex) : v === false));
       cost.classList.toggle('on', v === false);
+      if (excBox){
+        excBox.classList.toggle('on', v === true && ex);
+        rBtns.forEach(b => b.classList.toggle('sel', ex && draft.exc[p.id].reason === b.dataset.r));
+      }
     };
-    btns.forEach(b => b.onclick = () => { draft.held[p.id] = b.dataset.v === '1'; sync(); $('sealMsg').textContent=''; });
+    btns.forEach(b => b.onclick = () => {
+      const v = b.dataset.v;
+      draft.held[p.id] = v !== '0';
+      if (p.exceptions) draft.exc[p.id] = v === 'e' ? (draft.exc[p.id] || {reason:'', note: eta.value}) : null;
+      sync(); $('sealMsg').textContent='';
+    });
     sync();
     wrap.appendChild(el);
   });
@@ -441,9 +504,18 @@ $('btnSeal').onclick = () => {
     $('sealMsg').textContent = 'Un écart sans prix reconnu n\'est pas examiné.';
     return;
   }
-  const cost = {};
+  const badExc = PILLARS.filter(p => draft.exc[p.id] && (!draft.exc[p.id].reason || !(draft.exc[p.id].note || '').trim()));
+  if (badExc.length){
+    const e = draft.exc[badExc[0].id];
+    if (!e.reason){ $('sealMsg').textContent = 'Une exception a une raison. Choisis-la.'; return; }
+    $('e-'+badExc[0].id).classList.add('err'); $('e-'+badExc[0].id).focus();
+    $('sealMsg').textContent = 'Une exception non écrite est un écart.';
+    return;
+  }
+  const cost = {}, exc = {};
   PILLARS.forEach(p => { if (draft.held[p.id] === false) cost[p.id] = draft.cost[p.id].trim(); });
-  day().review = {held: {...draft.held}, cost, sealed: true, at: Date.now()};
+  PILLARS.forEach(p => { if (draft.exc[p.id]) exc[p.id] = {reason: draft.exc[p.id].reason, note: draft.exc[p.id].note.trim()}; });
+  day().review = {held: {...draft.held}, cost, exc, sealed: true, at: Date.now()};
   save();
   renderGrid();
 };
@@ -483,6 +555,23 @@ function renderGrid(){
 }
 $('btnEdit').onclick = () => renderEvening(true);
 
+/* ================= RAPPEL DU SOIR (.ics, alarme quotidienne 21h) ================= */
+$('btnRemind').onclick = () => {
+  const d = new Date(), p2 = n => String(n).padStart(2,'0');
+  const ymd = d.getFullYear() + p2(d.getMonth()+1) + p2(d.getDate());
+  const url = location.href.split('#')[0].split('?')[0];
+  const ics = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Stoa//FR','CALSCALE:GREGORIAN','BEGIN:VEVENT',
+    'UID:stoa-examen-du-soir','DTSTAMP:' + ymd + 'T120000Z',
+    'DTSTART:' + ymd + 'T210000','DTEND:' + ymd + 'T211000','RRULE:FREQ=DAILY',
+    'SUMMARY:Examen de conscience','DESCRIPTION:Sceller la journée — ' + url,'URL:' + url,
+    'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:Examen de conscience','TRIGGER:PT0M','END:VALARM',
+    'END:VEVENT','END:VCALENDAR'].join('\r\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([ics], {type:'text/calendar'}));
+  a.download = 'stoa-rappel-du-soir.ics';
+  document.body.appendChild(a); a.click(); a.remove();
+};
+
 /* ================= BASCULE / EXPORT / IMPORT ================= */
 $('btnForce').onclick = () => { forcedEvening = !forcedEvening; applyTheme(); goHome(); };
 
@@ -512,13 +601,16 @@ $('fileImport').onchange = e => {
 
 /* ================= VISIBILITÉ : retour dans l'app ================= */
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden){ hiddenAt = Date.now(); return; }
+  if (document.hidden){ hiddenAt = Date.now(); hiddenMail = !!runningMail(); return; }
   const away = hiddenAt ? Date.now() - hiddenAt : 0;
   hiddenAt = null;
+  // Un retour après un créneau courrier n'est pas une nouvelle ouverture
+  const fromMail = !!(hiddenMail || runningMail());
+  hiddenMail = false;
   // Revenir dans l'app pendant le créneau = courrier terminé à temps
   if (away > 3000) mailSucceed();
   // Une absence de plus de 30 s compte comme une nouvelle ouverture
-  if (away > 30000) countOpen();
+  if (away > 30000 && !fromMail) countOpen();
   applyTheme();
   const cur = document.querySelector('.screen.on');
   if (cur && cur.id === 'sMail') renderMail();
