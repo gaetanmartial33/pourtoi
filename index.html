@@ -68,6 +68,8 @@
   .cost.on{display:block}
   .cost label{display:block;font-style:italic;font-size:.92rem;margin-bottom:.5rem}
   textarea{width:100%;min-height:4.5rem;font:inherit;font-size:.95rem;color:var(--ink);background:var(--soft);border:1px solid var(--line);padding:.7rem;border-radius:0;resize:vertical}
+  input[type=password]{width:100%;font-family:var(--mono);font-size:1rem;color:var(--ink);background:var(--soft);border:1px solid var(--line);padding:.8rem;border-radius:0}
+  [hidden]{display:none!important}
   textarea:focus{outline:1px solid var(--ink)}
   textarea.err{border-color:var(--ink);outline:1px dashed var(--ink)}
   .seal{margin-top:2rem}
@@ -103,6 +105,7 @@
     <div class="tools">
       <button id="btnWave">[ Vague ]<span class="tool-sub">Désamorcer une impulsion</span></button>
       <button id="btnMail">[ Courrier — 2 × 5 min ]<span class="tool-sub" id="mailSub">Midi · Soir</span></button>
+      <button class="ghost" data-yest hidden>Examen d'hier — à faire</button>
     </div>
   </section>
 
@@ -130,11 +133,13 @@
   <section class="screen" id="sEvening">
     <blockquote id="quoteEve" style="margin-top:2.5rem;font-size:1.25rem"></blockquote>
     <cite id="authorEve"></cite>
-    <h2>Examen de conscience</h2>
-    <p class="small">Chaque soir, rends-toi compte de ta journée. Tenu, ou cédé.</p>
+    <h2 id="eveTitle">Examen de conscience</h2>
+    <p class="small" id="eveSub">Chaque soir, rends-toi compte de ta journée. Tenu, ou cédé.</p>
     <div id="pillars" style="margin-top:1.5rem"></div>
     <button class="seal" id="btnSeal">[ Sceller la journée ]</button>
     <p class="msg" id="sealMsg"></p>
+    <button class="ghost" data-yest hidden>Examen d'hier — à faire</button>
+    <button class="link" id="eveBack" hidden>Retour</button>
   </section>
 
   <!-- ============ SOIR : GRILLE ============ -->
@@ -149,10 +154,30 @@
     <p class="legend">■ quatre piliers tenus &nbsp;·&nbsp; nuances : partiel &nbsp;·&nbsp; □ non examiné</p>
     <div style="margin-top:2rem;display:grid;gap:.6rem">
       <button class="ghost" id="btnEdit">Modifier le bilan</button>
+      <button class="ghost" id="btnEditYest">Modifier le bilan d'hier</button>
+      <button class="link" id="gridBack">Retour</button>
     </div>
   </section>
 
+  <!-- ============ CLASSEUR (sauvegarde GitHub privée) ============ -->
+  <section class="screen" id="sCloud">
+    <h2>Classeur</h2>
+    <p class="small">Tes bilans sont gardés dans un dépôt GitHub privé, et retrouvés sur chaque appareil relié.</p>
+    <p class="sealed-note" id="cloudState" style="margin-top:1.5rem"></p>
+    <form id="cloudForm" style="margin-top:1.5rem;display:grid;gap:.75rem">
+      <p class="small">Il faut une clé GitHub limitée à ce seul dépôt : <a href="https://github.com/settings/personal-access-tokens/new?name=Stoa&amp;target_name=gaetanmartial33&amp;contents=write" target="_blank" rel="noopener" style="color:inherit">créer la clé</a>.<br>« Only select repositories » → stoa-donnees. « Contents » → Read and write.</p>
+      <input type="password" id="cloudKey" autocomplete="off" placeholder="github_pat_…" aria-label="Clé GitHub">
+      <button type="submit">[ Relier ]</button>
+    </form>
+    <div id="cloudOn" style="margin-top:1.5rem;display:grid;gap:.6rem">
+      <button id="cloudSync">[ Synchroniser ]</button>
+      <button class="ghost" id="cloudOff">Délier cet appareil</button>
+    </div>
+    <button class="link" id="cloudBack" style="margin-top:1.5rem">Retour</button>
+  </section>
+
   <footer>
+    <button class="link" id="btnCloud">Classeur</button>
     <button class="link" id="btnForce">Forcer le mode Soir</button>
     <button class="link" id="btnRemind">Rappel du soir</button>
     <button class="link" id="btnExport">Exporter</button>
@@ -215,8 +240,7 @@ const PILLARS = [
    exceptions:['Cuisiné pour moi','Pendant le sport']},
   {id:'corps',    name:'Le Corps',    desc:'Sport, maîtrise des pulsions',
    rules:['1 gainage au réveil','1 km de course minimum','1 mobilité le soir','Couché à 22 h, sans écrans']},
-  {id:'courrier', name:'Le Courrier', desc:'Deux créneaux de 5 minutes',
-   exceptions:['Maman','Léa','Caserne'], excHint:'Pour quoi, combien de temps.'}
+  {id:'courrier', name:'Le Courrier', desc:'Deux créneaux de 5 minutes. Exceptions : Maman, Léa, caserne seulement'}
 ];
 
 const MAIL_MS = 5 * 60 * 1000;
@@ -234,7 +258,8 @@ function load(){
   return {version:1, days:{}};
 }
 let db = load();
-function save(){ try { localStorage.setItem(KEY, JSON.stringify(db)); } catch(e){} }
+function store(){ try { localStorage.setItem(KEY, JSON.stringify(db)); } catch(e){} }
+function save(){ store(); scheduleSync(); }
 
 /* La « journée » commence à 05h : de 00h à 04h59, on reste sur la veille. */
 function dayKeyOf(date){
@@ -242,6 +267,8 @@ function dayKeyOf(date){
   return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
 }
 const todayKey = () => dayKeyOf(new Date());
+function yesterdayKey(){ const d = parseKey(todayKey()); d.setDate(d.getDate() - 1); return dayKeyOf(d); }
+const isSealed = k => !!(db.days[k] && db.days[k].review && db.days[k].review.sealed);
 function day(k = todayKey()){
   if (!db.days[k]) db.days[k] = {opens:0, waves:[], mails:{}, review:null};
   if (!db.days[k].mails) db.days[k].mails = {};
@@ -405,34 +432,52 @@ function goHome(){
     mir.innerHTML = `Tu es déjà venu ici <b>${n}</b> fois aujourd'hui. Rien n'a changé. Pose cet écran.`;
   } else mir.hidden = true;
   renderMailSub();
+  refreshYest();
   show('sHome');
 }
 $('btnWave').onclick = startWave;
 $('btnMail').onclick = () => { renderMail(); show('sMail'); };
 
 /* ================= EXAMEN DU SOIR ================= */
-function monthExceptions(pid){
-  const ym = todayKey().slice(0,7), tk = todayKey();
+function monthExceptions(pid, tk){
+  const ym = tk.slice(0,7);
   return Object.entries(db.days).filter(([k,d]) => k.startsWith(ym) && k !== tk && d.review && d.review.exc && d.review.exc[pid]).length;
 }
 let draft = null;
-function renderEvening(forceEdit = false){
-  const d = day();
+function refreshYest(){
+  const todo = !isSealed(yesterdayKey());
+  document.querySelectorAll('[data-yest]').forEach(b => { b.hidden = !todo; });
+}
+document.querySelectorAll('[data-yest]').forEach(b => b.onclick = () => renderEvening(true, yesterdayKey()));
+$('btnEditYest').onclick = () => renderEvening(true, yesterdayKey());
+$('eveBack').onclick = () => goHome();
+$('gridBack').onclick = () => goHome();
+// k : la journée examinée (aujourd'hui, ou la veille si elle a été oubliée)
+function renderEvening(forceEdit = false, k = todayKey()){
+  const past = k !== todayKey();
+  const d = past ? (db.days[k] || {}) : day();
   if (d.review && d.review.sealed && !forceEdit) return renderGrid();
+  $('eveTitle').textContent = past ? 'Examen d\'hier' : 'Examen de conscience';
+  $('eveSub').textContent = past
+    ? parseKey(k).toLocaleDateString('fr-FR', {weekday:'long', day:'numeric', month:'long'}) + '. Tenu, ou cédé.'
+    : 'Chaque soir, rends-toi compte de ta journée. Tenu, ou cédé.';
+  refreshYest();
+  if (past) document.querySelectorAll('[data-yest]').forEach(b => { b.hidden = true; });
+  $('eveBack').hidden = !past;
   const [q, a] = quoteOfDay();
   $('quoteEve').textContent = '« ' + q + ' »';
   $('authorEve').textContent = a;
 
-  const mails = Object.values(mailCheckExpiry());
+  const mails = Object.values(past ? (d.mails || {}) : mailCheckExpiry());
   const prev = d.review || {};
-  draft = {held:{}, cost:{}, exc:{}};
+  draft = {key:k, force:forceEdit, dirty:false, held:{}, cost:{}, exc:{}};
   PILLARS.forEach(p => {
     draft.held[p.id] = prev.held ? prev.held[p.id] : undefined;
     draft.cost[p.id] = prev.cost ? (prev.cost[p.id] || '') : '';
     if (p.exceptions) draft.exc[p.id] = prev.exc && prev.exc[p.id] ? {...prev.exc[p.id]} : null;
   });
   let autoNote = '';
-  const nFail = mails.filter(m => m.status === 'fail').length;
+  const nFail = mails.filter(m => m.status === 'fail' || (past && m.status === 'running')).length;
   const nOk = mails.filter(m => m.status === 'success').length;
   if (draft.held.courrier === undefined){
     if (nFail){ draft.held.courrier = false; autoNote = 'Pré-rempli : ' + nFail + ' créneau(x) dépassé(s)'; }
@@ -452,11 +497,11 @@ function renderEvening(forceEdit = false){
         </div>
       </div>
       ${p.id === 'courrier' && autoNote ? `<div class="auto">${autoNote} · modifiable</div>` : ''}
-      ${p.exceptions ? `<div class="auto">Exceptions ce mois : ${monthExceptions(p.id)}</div>
+      ${p.exceptions ? `<div class="auto">Exceptions ce mois : ${monthExceptions(p.id, k)}</div>
       <div class="cost exc">
         <label>Exception permise, à une condition : l'écrire.</label>
         <div class="seg" style="margin-bottom:.7rem">${p.exceptions.map(r => `<button data-r="${r}">${r}</button>`).join('')}</div>
-        <textarea id="e-${p.id}" placeholder="${p.excHint || 'Qui, quoi, en quelle quantité.'}"></textarea>
+        <textarea id="e-${p.id}" placeholder="Qui, quoi, en quelle quantité."></textarea>
       </div>` : ''}
       <div class="cost">
         <label for="c-${p.id}">Quel a été le coût réel de cet écart sur ton énergie ?</label>
@@ -498,6 +543,8 @@ function renderEvening(forceEdit = false){
   show('sEvening');
 }
 
+['input','click'].forEach(ev => $('pillars').addEventListener(ev, () => { if (draft) draft.dirty = true; }, true));
+
 $('btnSeal').onclick = () => {
   const missing = PILLARS.filter(p => draft.held[p.id] === undefined);
   if (missing.length){ $('sealMsg').textContent = 'Examine chaque pilier : ' + missing.map(p=>p.name).join(', ') + '.'; return; }
@@ -519,7 +566,7 @@ $('btnSeal').onclick = () => {
   const cost = {}, exc = {};
   PILLARS.forEach(p => { if (draft.held[p.id] === false) cost[p.id] = draft.cost[p.id].trim(); });
   PILLARS.forEach(p => { if (draft.exc[p.id]) exc[p.id] = {reason: draft.exc[p.id].reason, note: draft.exc[p.id].note.trim()}; });
-  day().review = {held: {...draft.held}, cost, exc, sealed: true, at: Date.now()};
+  day(draft.key).review = {held: {...draft.held}, cost, exc, sealed: true, at: Date.now()};
   save();
   renderGrid();
 };
@@ -554,7 +601,11 @@ function renderGrid(){
   });
   $('stWins').textContent = wins;
   $('stPillars').textContent = held + ' / ' + total;
-  $('sealedNote').hidden = !(day().review && day().review.sealed);
+  const done = isSealed(todayKey());
+  $('sealedNote').hidden = !done;
+  $('btnEdit').hidden = !done;
+  $('btnEditYest').textContent = isSealed(yesterdayKey()) ? 'Modifier le bilan d\'hier' : 'Examen d\'hier — à faire';
+  $('gridBack').hidden = done && isEvening();
   show('sGrid');
 }
 $('btnEdit').onclick = () => renderEvening(true);
@@ -603,9 +654,118 @@ $('fileImport').onchange = e => {
   rd.readAsText(f);
 };
 
+/* ================= CLASSEUR : synchronisation avec un dépôt GitHub privé ================= */
+const CLOUD_URL = 'https://api.github.com/repos/gaetanmartial33/stoa-donnees/contents/stoa.json';
+const CLOUD_KEY = 'stoa.cle';      // la clé reste sur l'appareil, jamais dans l'export ni le classeur
+let syncTimer = null, syncing = false, syncAgain = false, cloudMsg = '', cloudOk = null;
+const cloudKey = () => { try { return localStorage.getItem(CLOUD_KEY) || ''; } catch(e){ return ''; } };
+
+function renderCloud(){
+  const on = !!cloudKey();
+  $('btnCloud').textContent = 'Classeur' + (!on ? '' : cloudOk === null ? ' …' : cloudOk ? ' ✓' : ' ✗');
+  $('cloudState').textContent = cloudMsg || (on ? 'Appareil relié.' : 'Cet appareil n\'est pas relié.');
+  $('cloudForm').hidden = on;
+  $('cloudOn').hidden = !on;
+}
+function setCloud(ok, msg){ cloudOk = ok; cloudMsg = msg; renderCloud(); }
+
+const mailRank = m => !m ? 0 : m.status === 'running' ? 1 : 2;
+function mergeDay(a, b){
+  if (!a || !b) return a || b;
+  const waves = new Map([...(b.waves || []), ...(a.waves || [])].map(w => [w.t, w]));
+  const mails = {...(b.mails || {})};
+  Object.entries(a.mails || {}).forEach(([id, m]) => { if (mailRank(m) >= mailRank(mails[id])) mails[id] = m; });
+  const ra = a.review, rb = b.review;
+  return {...b, ...a, opens: Math.max(a.opens || 0, b.opens || 0),
+    waves: [...waves.values()].sort((x, y) => x.t - y.t), mails,
+    review: ra && rb ? ((rb.at || 0) > (ra.at || 0) ? rb : ra) : ra || rb || null};
+}
+function mergeDb(a, b){
+  const days = {};
+  [...new Set([...Object.keys(a.days), ...Object.keys(b.days)])].sort().forEach(k => { days[k] = mergeDay(a.days[k], b.days[k]); });
+  return {...b, ...a, days};
+}
+// Ce qui mérite un envoi : tout, sauf le simple compteur d'ouvertures
+const fingerprint = x => JSON.stringify(Object.keys(x.days).sort().map(k => {
+  const d = x.days[k], ms = d.mails || {};
+  return [k, d.waves || [], Object.keys(ms).sort().map(i => [i, ms[i].status, ms[i].start]), d.review || null];
+}).filter(e => e[1].length || e[2].length || e[3]));
+
+const toB64 = t => { let o = ''; new TextEncoder().encode(t).forEach(c => { o += String.fromCharCode(c); }); return btoa(o); };
+const fromB64 = b => new TextDecoder().decode(Uint8Array.from(atob(b.replace(/\s/g, '')), c => c.charCodeAt(0)));
+
+function cloudFetch(opt = {}){
+  return fetch(CLOUD_URL, {cache:'no-store', ...opt, headers:{
+    Accept:'application/vnd.github+json', Authorization:'Bearer ' + cloudKey(), 'X-GitHub-Api-Version':'2022-11-28'}});
+}
+function cloudError(st){
+  return st === 401 ? 'Clé refusée ou expirée. Délie, puis relie avec une nouvelle clé.'
+    : st === 403 || st === 404 ? 'Accès refusé : vérifie que la clé vise stoa-donnees, avec « Contents : Read and write ».'
+    : 'GitHub ne répond pas correctement (' + st + ').';
+}
+function scheduleSync(ms = 1500){
+  if (!cloudKey()) return;
+  clearTimeout(syncTimer); syncTimer = setTimeout(syncNow, ms);
+}
+async function syncNow(){
+  clearTimeout(syncTimer); syncTimer = null;
+  if (!cloudKey()) return;
+  if (syncing){ syncAgain = true; return; }
+  syncing = true; setCloud(null, 'Synchronisation…');
+  try {
+    for (let i = 0; ; i++){
+      const g = await cloudFetch();
+      if (!g.ok) throw {st: g.status};
+      const file = await g.json();
+      const remote = JSON.parse(fromB64(file.content));
+      if (!remote || !remote.days || typeof remote.days !== 'object') throw {msg:'Le fichier du classeur est illisible. Rien n\'a été écrasé.'};
+      if (!cloudKey()) return;
+      const before = fingerprint(db);
+      db = mergeDb(db, remote); store();
+      if (fingerprint(db) !== before) refreshScreen();
+      if (fingerprint(db) === fingerprint(remote)) break;
+      const p = await cloudFetch({method:'PUT', body: JSON.stringify({
+        message:'Stoa ' + todayKey(), content: toB64(JSON.stringify(db, null, 2)), sha: file.sha})});
+      if (p.ok) break;
+      if (p.status !== 409 || i >= 2) throw {st: p.status};   // 409 : un autre appareil vient d'écrire, on refusionne
+    }
+    setCloud(true, 'À jour, ' + new Date().toLocaleTimeString('fr-FR', {hour:'2-digit', minute:'2-digit'}) + '.');
+  } catch(e){
+    if (cloudKey()) setCloud(false, e.st ? cloudError(e.st) : e.msg ? e.msg
+      : e instanceof SyntaxError ? 'Le fichier du classeur est illisible. Rien n\'a été écrasé.'
+      : 'Hors ligne. Tes bilans restent ici et partiront au retour du réseau.');
+  } finally {
+    syncing = false;
+    if (syncAgain){ syncAgain = false; scheduleSync(); }
+  }
+}
+// Des bilans sont arrivés d'un autre appareil : on rafraîchit sans effacer une saisie en cours
+function refreshScreen(){
+  const cur = document.querySelector('.screen.on');
+  if (!cur) return;
+  if (cur.id === 'sHome') goHome();
+  else if (cur.id === 'sGrid') renderGrid();
+  else if (cur.id === 'sEvening' && !draft.dirty) renderEvening(draft.force, draft.key);
+}
+$('btnCloud').onclick = () => { clearInterval(mailTick); clearInterval(waveTick); renderCloud(); show('sCloud'); };
+$('cloudBack').onclick = () => goHome();
+$('cloudSync').onclick = () => syncNow();
+$('cloudForm').onsubmit = e => {
+  e.preventDefault();
+  const v = $('cloudKey').value.trim(); if (!v) return;
+  try { localStorage.setItem(CLOUD_KEY, v); } catch(_){}
+  $('cloudKey').value = '';
+  syncNow();
+};
+$('cloudOff').onclick = () => {
+  if (!confirm('Délier cet appareil ? Tes bilans restent ici et dans le classeur.')) return;
+  localStorage.removeItem(CLOUD_KEY); clearTimeout(syncTimer); setCloud(null, '');
+};
+window.addEventListener('online', () => scheduleSync());
+
 /* ================= VISIBILITÉ : retour dans l'app ================= */
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden){ hiddenAt = Date.now(); hiddenMail = !!runningMail(); return; }
+  if (document.hidden){ hiddenAt = Date.now(); hiddenMail = !!runningMail(); if (syncTimer) syncNow(); return; }
   const away = hiddenAt ? Date.now() - hiddenAt : 0;
   hiddenAt = null;
   // Un retour après un créneau courrier n'est pas une nouvelle ouverture
@@ -617,7 +777,9 @@ document.addEventListener('visibilitychange', () => {
   if (away > 30000 && !fromMail) countOpen();
   applyTheme();
   const cur = document.querySelector('.screen.on');
+  scheduleSync();
   if (cur && cur.id === 'sMail') renderMail();
+  else if (cur && (cur.id === 'sCloud' || (cur.id === 'sEvening' && draft && draft.dirty))) return;   // on ne perd pas une saisie
   else if (cur && (cur.id === 'sHome' || away > 30000)) goHome();
 });
 
@@ -657,12 +819,13 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')){
 /* ================= DÉMARRAGE ================= */
 countOpen();
 applyTheme();
+renderCloud();
 goHome();
 setInterval(() => {               // bascule automatique à 20h / 05h
   const wasEve = document.body.classList.contains('soir');
   applyTheme();
   const cur = document.querySelector('.screen.on');
-  if (wasEve !== isEvening() && cur && cur.id !== 'sWave' && cur.id !== 'sMail') goHome();
+  if (wasEve !== isEvening() && cur && cur.id !== 'sWave' && cur.id !== 'sMail' && cur.id !== 'sCloud' && !(cur.id === 'sEvening' && draft && draft.dirty)) goHome();
 }, 60000);
 })();
 </script>
