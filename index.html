@@ -57,6 +57,8 @@
   .p-head{display:flex;justify-content:space-between;align-items:center;gap:1rem}
   .p-name{font-size:1.15rem}
   .p-desc{display:block;font-size:.8rem;color:var(--mute);font-style:italic}
+  .p-rules{list-style:none;margin-top:.5rem;font-size:.85rem}
+  .p-rules li::before{content:"— ";color:var(--mute)}
   .seg{display:flex;flex-shrink:0}
   .seg button{padding:.55rem .7rem;font-size:.66rem;letter-spacing:.06em;border-color:var(--line);color:var(--mute)}
   .seg button+button{border-left:0}
@@ -208,11 +210,13 @@ const QUOTES = [
 ];
 
 const PILLARS = [
-  {id:'bruit',    name:'Le Bruit',    desc:'Sobriété YouTube / écrans'},
+  {id:'bruit',    name:'Le Bruit',    desc:'1 h de réseaux sociaux par semaine, pour l\'actualité'},
   {id:'sucre',    name:'Le Sucre',    desc:'Maîtrise alimentaire',
    exceptions:['Cuisiné pour moi','Pendant le sport']},
-  {id:'corps',    name:'Le Corps',    desc:'Sport, maîtrise des pulsions'},
-  {id:'courrier', name:'Le Courrier', desc:'Deux créneaux de 5 minutes'}
+  {id:'corps',    name:'Le Corps',    desc:'Sport, maîtrise des pulsions',
+   rules:['1 gainage au réveil','1 km de course minimum','1 mobilité le soir','Couché à 22 h, sans écrans']},
+  {id:'courrier', name:'Le Courrier', desc:'Deux créneaux de 5 minutes',
+   exceptions:['Maman','Léa','Caserne'], excHint:'Pour quoi, combien de temps.'}
 ];
 
 const MAIL_MS = 5 * 60 * 1000;
@@ -442,7 +446,7 @@ function renderEvening(forceEdit = false){
     el.className = 'pillar';
     el.innerHTML = `
       <div class="p-head">
-        <div><span class="p-name">${p.name}</span><span class="p-desc">${p.desc}</span></div>
+        <div><span class="p-name">${p.name}</span><span class="p-desc">${p.desc}</span>${p.rules ? `<ul class="p-rules">${p.rules.map(x => `<li>${x}</li>`).join('')}</ul>` : ''}</div>
         <div class="seg">
           <button data-v="1">Tenu</button>${p.exceptions ? '<button data-v="e">Exception</button>' : ''}<button data-v="0">Cédé</button>
         </div>
@@ -452,7 +456,7 @@ function renderEvening(forceEdit = false){
       <div class="cost exc">
         <label>Exception permise, à une condition : l'écrire.</label>
         <div class="seg" style="margin-bottom:.7rem">${p.exceptions.map(r => `<button data-r="${r}">${r}</button>`).join('')}</div>
-        <textarea id="e-${p.id}" placeholder="Qui, quoi, en quelle quantité."></textarea>
+        <textarea id="e-${p.id}" placeholder="${p.excHint || 'Qui, quoi, en quelle quantité.'}"></textarea>
       </div>` : ''}
       <div class="cost">
         <label for="c-${p.id}">Quel a été le coût réel de cet écart sur ton énergie ?</label>
