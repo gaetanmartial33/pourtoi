@@ -84,7 +84,12 @@
   .maths .steps{grid-column:2/4;display:grid;grid-template-columns:repeat(3,1fr);gap:.4rem}
   .maths .steps button{display:block;padding:.55rem .1rem;border:1px solid var(--line);font-family:var(--mono);font-size:.7rem;text-align:center}
   .maths[data-ok=true] i{background:var(--ink);border-color:var(--ink);color:var(--bg)}
-  .maths .late{color:var(--red)}
+  .maths .open{display:block;width:100%;border:0;padding:0;font:inherit;letter-spacing:0;text-transform:none;text-align:left}
+  .maths .open:active{background:none;color:var(--ink)}
+  .weeks{list-style:none;margin-top:2rem;border-top:1px solid var(--line)}
+  .weeks li{display:grid;grid-template-columns:1fr auto 5.5rem;gap:.8rem;padding:.7rem 0;border-bottom:1px solid var(--line);font-size:.95rem}
+  .weeks b{font-weight:normal;font-family:var(--mono);font-size:.78rem;align-self:center;text-align:right}
+  .late{color:var(--red)}
   .center{flex:1;display:flex;flex-direction:column;justify-content:center;text-align:center;gap:1.5rem}
   .big{font-family:var(--mono);font-size:4.2rem;font-weight:300;letter-spacing:.02em;font-variant-numeric:tabular-nums}
   .lead{font-size:1.2rem;font-style:italic}
@@ -174,6 +179,17 @@
     </div>
     <div id="histDay" style="margin-top:1.5rem" aria-live="polite"></div>
     <button class="link" id="histBack" style="margin-top:1.5rem">Retour</button>
+  </section>
+
+  <!-- ============ MATHS : DETTE ET SEMAINES ============ -->
+  <section class="screen" id="sMaths">
+    <h2 style="text-align:center">Maths</h2>
+    <div style="text-align:center;margin-top:1.5rem">
+      <div class="big" id="debtN" style="font-size:3.2rem"></div>
+      <p class="lead" id="debtLabel"></p>
+    </div>
+    <ul class="weeks" id="debtWeeks"></ul>
+    <button class="link" id="mathsBack" style="margin-top:1.5rem">Retour</button>
   </section>
 
   <!-- ============ CLASSEUR (sauvegarde GitHub privée) ============ -->
@@ -293,33 +309,47 @@ function dayKeyOf(date){
   return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
 }
 const todayKey = () => dayKeyOf(new Date());
+// La routine compte à partir du 1er janvier 2027, les maths à partir du lundi 4 (un lundi, pour des semaines entières)
+const ROUTINE_START = '2027-01-01', MATHS_START = '2027-01-04';
+const habitsFor = k => k < MATHS_START ? HABITS.filter(h => h[0] !== 'maths') : HABITS;
 // Maths : 16 h par semaine, du lundi au dimanche. Minutes prévues par jour, en séances de 2 h maximum.
 const MATHS_PLAN = [120, 120, 120, 120, 120, 180, 180];
-const mathsMin = k => (db.days[k] && db.days[k].maths && db.days[k].maths.m) || 0;
+const mathsMin = k => (k >= MATHS_START && db.days[k] && db.days[k].maths && db.days[k].maths.m) || 0;
 const weekIndex = k => (parseKey(k).getDay() + 6) % 7;
 const fmtMin = m => { const h = Math.floor(m / 60), r = m % 60; return !h && r ? r + ' min' : h + ' h' + (r ? ' ' + String(r).padStart(2, '0') : ''); };
-function mathsWeek(k){
-  const first = Object.keys(db.days).filter(mathsMin).sort()[0] || todayKey();   // rien n'est dû avant la première séance
-  const idx = weekIndex(k), w = {done:0, plan:0, before:0, duePrev:0, due:0};
-  for (let i = 0; i < 7; i++){
-    const d = parseKey(k); d.setDate(d.getDate() - idx + i);
-    const x = dayKeyOf(d), m = mathsMin(x), p = x < first ? 0 : MATHS_PLAN[i];
-    w.done += m; w.plan += p;
-    if (i < idx){ w.before += m; w.duePrev += p; }
-    if (i <= idx) w.due += p;
-  }
-  return w;
+const MATHS_WEEK = MATHS_PLAN.reduce((a, b) => a + b, 0);
+// Minutes prévues depuis le début, jusqu'à la fin du jour k
+function mathsDue(k){
+  if (k < MATHS_START) return 0;
+  const n = Math.round((parseKey(k) - parseKey(MATHS_START)) / 864e5) + 1;
+  return Math.floor(n / 7) * MATHS_WEEK + MATHS_PLAN.slice(0, n % 7).reduce((a, b) => a + b, 0);
 }
-// Tenu si la part du jour est faite, ou si le retard a été rattrapé dans la semaine. Un jour à zéro n'est jamais tenu.
+const mathsSum = (from, to) => Object.keys(db.days).reduce((t, k) => k >= from && k <= to ? t + mathsMin(k) : t, 0);
+const addDays = (k, n) => { const d = parseKey(k); d.setDate(d.getDate() + n); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+// Dette cumulée (négative : avance). La part d'aujourd'hui n'est pas encore due ; ce qui la dépasse rembourse.
+function mathsDebt(){
+  const tk = todayKey(); if (tk < MATHS_START) return 0;
+  return mathsDue(addDays(tk, -1)) - mathsSum(MATHS_START, addDays(tk, -1)) - Math.max(0, mathsMin(tk) - MATHS_PLAN[weekIndex(tk)]);
+}
+// Tenu si la part du jour est faite, ou si le retard a été rattrapé depuis. Un jour à zéro n'est jamais tenu.
 function mathsOk(k){
   const m = mathsMin(k); if (!m) return false;
-  return m >= MATHS_PLAN[weekIndex(k)] || (w => w.done >= w.due)(mathsWeek(k));
+  if (m >= MATHS_PLAN[weekIndex(k)]) return true;
+  // Seules les heures en plus de la part d'un jour remboursent, en commençant par le retard le plus ancien
+  let extra = 0, kept = 0;
+  Object.keys(db.days).forEach(x => {
+    const mx = mathsMin(x); if (!mx) return;
+    const plan = MATHS_PLAN[weekIndex(x)];
+    extra += Math.max(0, mx - plan);
+    if (x <= k) kept += Math.min(mx, plan);
+  });
+  return extra >= mathsDue(k) - kept;
 }
 const isReviewed = k => !!(db.days[k] && db.days[k].review && db.days[k].review.sealed);
 const checksOf = k => Object.entries((db.days[k] && db.days[k].checks) || {}).filter(e => e[1].v).map(e => e[0]).concat(mathsOk(k) ? ['maths'] : []);
 // Résultat d'une journée : {n, of}, ou null si rien n'est noté. Un ancien bilan n'est jamais rabaissé par des cases.
 function score(k){
-  const n = checksOf(k).length, a = n || mathsMin(k) ? {n, of: Math.max(n, db.days[k].goal || HABITS.length)} : null;
+  const n = checksOf(k).length, a = n || mathsMin(k) ? {n, of: Math.max(n, k < MATHS_START ? habitsFor(k).length : db.days[k].goal || HABITS.length)} : null;
   const b = isReviewed(k) ? {n: PILLARS.filter(p => db.days[k].review.held[p.id]).length, of: PILLARS.length} : null;
   return a && b ? (a.n / a.of >= b.n / b.of ? a : b) : a || b;
 }
@@ -516,14 +546,15 @@ function renderHabits(){
   const k = curKey(), on = checksOf(k), y = parseKey(todayKey()); y.setDate(y.getDate() - 1);
   $('dayTitle').textContent = !selKey ? 'Aujourd\'hui' : k === dayKeyOf(y) ? 'Hier'
     : parseKey(k).toLocaleDateString('fr-FR', {weekday:'long', day:'numeric', month:'long'});
-  $('dayCount').textContent = on.length + ' / ' + HABITS.length;
+  $('dayCount').textContent = on.length + ' / ' + habitsFor(k).length;
   const u = $('routines');
   if (!u.children.length) HABITS.forEach(([id, when, what, note]) => {
     const li = document.createElement('li');
     if (id === 'maths'){
-      li.innerHTML = `<div class="maths" id="maths"><span>${when}</span><div><b id="mathsDay" style="font-weight:normal"></b><small id="mathsWeek"></small></div><i role="img"></i>
+      li.innerHTML = `<div class="maths" id="maths"><span>${when}</span><button class="open" id="mathsOpen"><div id="mathsDay"></div><small id="mathsWeek"></small></button><i role="img"></i>
         <div class="steps"><button data-m="-30" aria-label="Retirer 30 minutes de maths">− 30 min</button><button data-m="30" aria-label="Ajouter 30 minutes de maths">+ 30 min</button><button data-m="60" aria-label="Ajouter 1 heure de maths">+ 1 h</button></div></div>`;
       li.querySelectorAll('[data-m]').forEach(b => b.onclick = () => addMaths(+b.dataset.m));
+      li.querySelector('#mathsOpen').onclick = openMaths;
       u.appendChild(li); return;
     }
     li.innerHTML = `<button data-h="${id}"><span>${when}</span><div>${what}${note ? `<small>${note}</small>` : ''}</div><i aria-hidden="true"></i></button>`;
@@ -534,18 +565,30 @@ function renderHabits(){
     const v = on.includes(b.dataset.h);
     b.setAttribute('aria-pressed', v); b.querySelector('i').textContent = v ? '✓' : '';
   });
-  const m = mathsMin(k), plan = MATHS_PLAN[weekIndex(k)], w = mathsWeek(k), ok = mathsOk(k), box = $('maths').querySelector('i');
-  // Ce qui est fait en plus de la part du jour rembourse le retard
-  const late = w.duePrev - w.before - Math.max(0, m - plan);
+  $('maths').parentNode.hidden = k < MATHS_START;
+  const m = mathsMin(k), ok = mathsOk(k), box = $('maths').querySelector('i'), mon = addDays(k, -weekIndex(k));
   $('maths').dataset.ok = ok; box.textContent = ok ? '✓' : ''; box.setAttribute('aria-label', ok ? 'Tenu' : 'Pas encore tenu');
-  $('mathsDay').textContent = 'Révisions : ' + fmtMin(m) + ' / ' + fmtMin(plan);
-  $('mathsWeek').innerHTML = 'Semaine : ' + fmtMin(w.done) + ' / ' + fmtMin(w.plan)
-    + (late > 0 ? `<br><em class="late">${fmtMin(late)} à rattraper</em>` : late < 0 ? '<br>' + fmtMin(-late) + ' d\'avance' : '');
+  $('mathsDay').textContent = 'Révisions : ' + fmtMin(m) + ' / ' + fmtMin(MATHS_PLAN[weekIndex(k)]);
+  $('mathsWeek').textContent = 'Semaine : ' + fmtMin(mathsSum(mon, addDays(mon, 6))) + ' / ' + fmtMin(MATHS_WEEK) + ' ›';
   $('maths').querySelector('[data-m="-30"]').disabled = !m;
 }
+function renderMaths(){
+  const tk = todayKey(), debt = mathsDebt(), dm = {day:'numeric', month:'short'};
+  $('debtN').textContent = fmtMin(Math.abs(debt)); $('debtN').className = 'big' + (debt > 0 ? ' late' : '');
+  $('debtLabel').textContent = debt > 0 ? 'à rattraper' : debt < 0 ? 'd\'avance' : 'de retard';
+  let html = '';
+  for (let mon = addDays(tk, -weekIndex(tk)); mon >= MATHS_START; mon = addDays(mon, -7)){
+    const sun = addDays(mon, 6), done = mathsSum(mon, sun), gap = done - MATHS_WEEK;
+    html += `<li><span>${parseKey(mon).toLocaleDateString('fr-FR', dm)} – ${parseKey(sun).toLocaleDateString('fr-FR', dm)}</span><b>${fmtMin(done)} / ${fmtMin(MATHS_WEEK)}</b>`
+      + `<b class="${sun < tk && gap < 0 ? 'late' : ''}">${sun >= tk ? 'en cours' : gap ? (gap < 0 ? '− ' : '+ ') + fmtMin(Math.abs(gap)) : '✓'}</b></li>`;
+  }
+  $('debtWeeks').innerHTML = html;
+}
+function openMaths(){ renderMaths(); show('sMaths'); }
+$('mathsBack').onclick = () => goHome();
 // Venir noter quelque chose n'est pas une rechute : cette ouverture ne compte pas
 function noted(d){
-  d.goal = HABITS.length;
+  d.goal = habitsFor(curKey()).length;
   if (visitCounted){ visitCounted = false; const t = day(); t.opens = Math.max(0, t.opens - 1); }
   save(); renderWeek(); renderHabits();
 }
@@ -592,7 +635,7 @@ function renderHist(){
   if (!isDone(histSel)) return line('p', 'small', 'Rien de noté.');
   const ch = checksOf(histSel);
   const mm = mathsMin(histSel);
-  if (ch.length || mm) HABITS.forEach(h => line('p', '', (ch.includes(h[0]) ? '✓ ' : '· ') + h[2] + (h[0] === 'maths' && mm ? ' : ' + fmtMin(mm) : '')));
+  if (ch.length || mm) habitsFor(histSel).forEach(h => line('p', '', (ch.includes(h[0]) ? '✓ ' : '· ') + h[2] + (h[0] === 'maths' && mm ? ' : ' + fmtMin(mm) : '')));
   if (!isReviewed(histSel)) return;
   const rv = db.days[histSel].review;
   PILLARS.forEach(p => {
@@ -748,6 +791,7 @@ function refreshScreen(){
   if (!cur) return;
   if (cur.id === 'sHome') goHome();
   else if (cur.id === 'sHist') renderHist();
+  else if (cur.id === 'sMaths') renderMaths();
 }
 $('btnCloud').onclick = () => { clearInterval(mailTick); clearInterval(waveTick); renderCloud(); show('sCloud'); };
 $('cloudBack').onclick = () => goHome();
@@ -770,12 +814,12 @@ const ENTRY_KEY = 'stoa.entree';
 const entryOn = () => { try { return localStorage.getItem(ENTRY_KEY) !== 'non'; } catch(e){ return true; } };
 const level = sc => isFull(sc) ? 4 : sc.n ? Math.min(3, Math.ceil(sc.n / sc.of * 4)) : 0;
 function renderEntry(){
-  const keys = Object.keys(db.days).filter(isDone).sort(), n = keys.length, done = isDone(todayKey());
+  const keys = Object.keys(db.days).filter(k => k >= ROUTINE_START && isDone(k)).sort(), n = keys.length, done = keys.includes(todayKey());
   // Une centaine finie reste affichée le jour même, puis une nouvelle grille s'ouvre
   const from = Math.floor((done ? n - 1 : n) / 100) * 100;
   let html = '';
   for (let i = from; i < from + 100; i++)
-    html += `<div class="cell${i < n ? ' s' + level(score(keys[i])) + (done && keys[i] === todayKey() ? ' last' : '') : i === n && !done ? ' next' : ''}"></div>`;
+    html += `<div class="cell${i < n ? ' s' + level(score(keys[i])) + (done && keys[i] === todayKey() ? ' last' : '') : i === n && !done && todayKey() >= ROUTINE_START ? ' next' : ''}"></div>`;
   $('entryGrid').innerHTML = html;
   $('entryN').textContent = n;
   $('entryUnit').textContent = n > 1 ? 'jours gagnés' : 'jour gagné';
