@@ -48,9 +48,9 @@
   .more summary{display:inline-block;list-style:none;cursor:pointer;padding:.5rem .8rem;font-family:var(--mono);font-size:.62rem;letter-spacing:.08em;color:var(--mute);text-transform:uppercase}
   .more summary::-webkit-details-marker{display:none}
   .more div{display:flex;gap:.4rem 1.2rem;flex-wrap:wrap;justify-content:center;padding-top:.4rem}
-  #sHome blockquote,#sEvening blockquote{margin:1.8rem 0 .5rem;font-size:1.12rem;font-style:italic}
-  #sHome blockquote::before,#sEvening blockquote::before{display:none}
-  #sHome cite,#sEvening cite{font-size:.64rem}
+  #sHome blockquote{margin:1.8rem 0 .5rem;font-size:1.12rem;font-style:italic}
+  #sHome blockquote::before{display:none}
+  #sHome cite{font-size:.64rem}
   #sHome .tools{grid-template-columns:1fr 1fr;padding-top:1.8rem;gap:.6rem}
   #sHome .tools button{padding:.9rem .4rem;font-size:.78rem}
   .week{display:grid;grid-template-columns:repeat(7,1fr);gap:.45rem;margin-top:1.8rem;text-align:center}
@@ -60,20 +60,26 @@
   .wd.full i{background:var(--ink);border-color:var(--ink);color:var(--bg)}
   .wd.now{color:var(--ink)}
   .wd.now i{border-color:var(--ink)}
-  .week[data-week]{cursor:pointer}
+  .week button.wd{border:0;padding:0;letter-spacing:0;cursor:pointer}
+  .week button.wd:active{background:none;color:var(--ink)}
+  .week .wd.sel i{outline:2px solid var(--red);outline-offset:2px}
+  .dayhead{display:flex;justify-content:space-between;align-items:baseline;margin-top:1.6rem}
+  .dayhead p{font-size:1.2rem;font-style:italic}
+  .dayhead b{font-family:var(--mono);font-size:.85rem;font-weight:normal;color:var(--mute)}
   .month{display:flex;justify-content:space-between;align-items:center;margin-top:2rem}
   .month h2{margin:0;font-size:1.4rem}
   .month button{border:0;font-size:1.5rem;padding:.4rem 1rem;letter-spacing:0}
   .cal .wd i{margin-top:0;padding:0;font-family:var(--mono);font-size:.78rem;letter-spacing:0}
-  .cal button.wd{border:0;padding:0;letter-spacing:0}
-  .cal button.wd:active{background:none}
   .cal .wd.off i{border-color:transparent;color:var(--mute)}
   .cal .wd.sel i{outline:2px solid var(--ink);outline-offset:2px}
   .yest{display:block;width:100%;margin-top:.7rem;text-align:center}
-  .routines{list-style:none;margin-top:1.6rem;border-top:1px solid var(--line)}
-  .routines li{display:grid;grid-template-columns:5.2rem 1fr;gap:.8rem;align-items:baseline;padding:.55rem 0;border-bottom:1px solid var(--line);font-size:1rem;line-height:1.35}
+  .routines{list-style:none;margin-top:.6rem;border-top:1px solid var(--line)}
+  .routines button{display:grid;grid-template-columns:4.6rem 1fr 1.6rem;gap:.7rem;align-items:center;width:100%;padding:.6rem 0;border:0;border-bottom:1px solid var(--line);font-family:var(--serif);font-size:1rem;line-height:1.35;letter-spacing:0;text-transform:none;text-align:left}
+  .routines button:active{background:var(--soft);color:var(--ink)}
   .routines span{font-family:var(--mono);font-size:.62rem;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
   .routines small{display:block;font-size:.8rem;font-style:italic;color:var(--mute)}
+  .routines i{display:flex;align-items:center;justify-content:center;width:1.6rem;height:1.6rem;border:1px solid var(--mute);font-style:normal;font-size:.95rem}
+  .routines [aria-pressed=true] i{background:var(--ink);border-color:var(--ink);color:var(--bg)}
   .center{flex:1;display:flex;flex-direction:column;justify-content:center;text-align:center;gap:1.5rem}
   .big{font-family:var(--mono);font-size:4.2rem;font-weight:300;letter-spacing:.02em;font-variant-numeric:tabular-nums}
   .lead{font-size:1.2rem;font-style:italic}
@@ -81,39 +87,16 @@
   .row3{display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem}
   .row3 button{padding:.9rem .2rem;font-size:.72rem;letter-spacing:.05em}
   h2{font-weight:normal;font-size:1.6rem;margin:2.5rem 0 .4rem}
-  .pillar{border-top:1px solid var(--line);padding:1.2rem 0}
-  .pillar:last-of-type{border-bottom:1px solid var(--line)}
-  .p-head{display:flex;justify-content:space-between;align-items:center;gap:1rem}
-  .p-name{font-size:1.15rem}
-  .p-desc{display:block;font-size:.8rem;color:var(--mute);font-style:italic}
-  .p-rules{list-style:none;margin-top:.5rem;font-size:.85rem}
-  .p-rules li::before{content:"— ";color:var(--mute)}
-  .seg{display:flex;flex-shrink:0}
-  .seg button{padding:.55rem .7rem;font-size:.66rem;letter-spacing:.06em;border-color:var(--line);color:var(--mute)}
-  .seg button+button{border-left:0}
-  .seg button.sel{border-color:var(--ink);background:var(--ink);color:var(--bg)}
-  .auto{font-family:var(--mono);font-size:.62rem;color:var(--mute);letter-spacing:.06em;text-transform:uppercase;margin-top:.4rem}
-  .cost{display:none;margin-top:1rem}
-  .cost.on{display:block}
-  .cost label{display:block;font-style:italic;font-size:.92rem;margin-bottom:.5rem}
-  textarea{width:100%;min-height:4.5rem;font:inherit;font-size:.95rem;color:var(--ink);background:var(--soft);border:1px solid var(--line);padding:.7rem;border-radius:0;resize:vertical}
   input[type=password]{width:100%;font-family:var(--mono);font-size:1rem;color:var(--ink);background:var(--soft);border:1px solid var(--line);padding:.8rem;border-radius:0}
   [hidden]{display:none!important}
-  textarea:focus{outline:1px solid var(--ink)}
-  textarea.err{border-color:var(--ink);outline:1px dashed var(--ink)}
-  .seal{margin-top:2rem}
-  .msg{min-height:1.4rem;margin-top:.8rem;font-size:.85rem;font-style:italic;color:var(--mute);text-align:center}
-  .grid{display:grid;grid-template-columns:repeat(10,1fr);gap:5px;margin:1.5rem 0 .8rem}
   .cell{aspect-ratio:1;border:1px solid var(--line);position:relative}
   .cell.s0{border-color:var(--mute)}
   .cell.s1{background:color-mix(in srgb,var(--ink) 25%,transparent);border-color:transparent}
   .cell.s2{background:color-mix(in srgb,var(--ink) 50%,transparent);border-color:transparent}
   .cell.s3{background:color-mix(in srgb,var(--ink) 75%,transparent);border-color:transparent}
   .cell.s4{background:var(--ink);border-color:var(--ink)}
-  .cell.today::after{content:"";position:absolute;left:25%;right:25%;bottom:-6px;border-top:1px solid var(--ink)}
   .stats{display:flex;justify-content:space-between;font-family:var(--mono);font-size:.75rem;color:var(--mute);letter-spacing:.05em;text-transform:uppercase}
   .stats b{color:var(--ink);font-weight:normal;font-size:1rem}
-  .legend{font-family:var(--mono);font-size:.62rem;color:var(--mute);margin-top:1rem;letter-spacing:.04em}
   .sealed-note{margin-top:2.5rem;font-style:italic}
   input[type=file]{display:none}
   #entry{position:fixed;inset:0;z-index:10;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.4rem;padding:1.5rem;text-align:center;cursor:pointer;overflow:auto}
@@ -142,10 +125,10 @@
     <div class="mirror" id="mirror" hidden></div>
     <blockquote id="quote"></blockquote>
     <cite id="author"></cite>
-    <div class="week" data-week></div>
+    <div class="week" id="week"></div>
     <button class="link yest" data-hist>Tout l'historique</button>
-    <button class="link yest" data-yest hidden>Hier n'est pas examiné. Le faire</button>
-    <ul class="routines" data-routines></ul>
+    <div class="dayhead"><p id="dayTitle"></p><b id="dayCount"></b></div>
+    <ul class="routines" id="routines"></ul>
     <div class="tools">
       <button id="btnWave">Vague<span class="tool-sub">Une impulsion</span></button>
       <button id="btnMail">Courrier<span class="tool-sub" id="mailSub">Midi · Soir</span></button>
@@ -172,40 +155,6 @@
     <div class="center" id="mailBody"></div>
   </section>
 
-  <!-- ============ SOIR : EXAMEN ============ -->
-  <section class="screen" id="sEvening">
-    <blockquote id="quoteEve"></blockquote>
-    <cite id="authorEve"></cite>
-    <div class="week" data-week></div>
-    <button class="link yest" data-hist>Tout l'historique</button>
-    <button class="link yest" data-yest hidden>Hier n'est pas examiné. Le faire</button>
-    <h2 id="eveTitle">Examen de conscience</h2>
-    <p class="small" id="eveSub">Chaque soir, rends-toi compte de ta journée. Tenu, ou cédé.</p>
-    <div id="pillars" style="margin-top:1.5rem"></div>
-    <button class="seal" id="btnSeal">[ Sceller la journée ]</button>
-    <p class="msg" id="sealMsg"></p>
-    <button class="link" id="eveBack" hidden>Retour</button>
-  </section>
-
-  <!-- ============ SOIR : GRILLE ============ -->
-  <section class="screen" id="sGrid">
-    <p class="sealed-note" id="sealedNote">La journée est scellée. Ce qui est fait est fait.</p>
-    <h2>Trente jours</h2>
-    <div class="grid" id="grid"></div>
-    <div class="stats">
-      <span>Victoires du mois<br><b id="stWins">0</b></span>
-      <span style="text-align:right">Piliers tenus<br><b id="stPillars">0</b></span>
-    </div>
-    <p class="legend">■ quatre piliers tenus &nbsp;·&nbsp; nuances : partiel &nbsp;·&nbsp; □ non examiné</p>
-    <ul class="routines" data-routines></ul>
-    <div style="margin-top:1.2rem;display:flex;gap:.4rem 1.2rem;flex-wrap:wrap;justify-content:center">
-      <button class="link" data-hist>Tout l'historique</button>
-      <button class="link" id="btnEdit">Modifier le bilan</button>
-      <button class="link" id="btnEditYest">Modifier le bilan d'hier</button>
-      <button class="link" id="gridBack">Retour</button>
-    </div>
-  </section>
-
   <!-- ============ HISTORIQUE PAR MOIS ============ -->
   <section class="screen" id="sHist">
     <div class="month">
@@ -215,8 +164,8 @@
     </div>
     <div class="week cal" id="histGrid"></div>
     <div class="stats" style="margin-top:1.4rem">
-      <span>Victoires<br><b id="histWins">0</b></span>
-      <span style="text-align:right">Piliers tenus<br><b id="histPillars">0</b></span>
+      <span>Jours complets<br><b id="histWins">0</b></span>
+      <span style="text-align:right">Habitudes tenues<br><b id="histPillars">0</b></span>
     </div>
     <div id="histDay" style="margin-top:1.5rem" aria-live="polite"></div>
     <button class="link" id="histBack" style="margin-top:1.5rem">Retour</button>
@@ -243,7 +192,6 @@
     <details class="more"><summary>Réglages<span id="moreMark"></span></summary><div>
     <button class="link" id="btnCloud">Classeur</button>
     <button class="link" id="btnEntry"></button>
-    <button class="link" id="btnForce">Forcer le mode Soir</button>
     <button class="link" id="btnRemind">Rappel du soir</button>
     <button class="link" id="btnExport">Exporter</button>
     <button class="link" id="btnImport">Importer</button>
@@ -300,24 +248,19 @@ const QUOTES = [
   ["Si tu veux progresser, accepte de paraître insensé à propos des choses extérieures.","Épictète"]
 ];
 
-const PILLARS = [
-  {id:'bruit',    name:'Le Bruit',    desc:'1 h de réseaux sociaux par semaine, pour l\'actualité'},
-  {id:'sucre',    name:'Le Sucre',    desc:'Maîtrise alimentaire',
-   exceptions:['Cuisiné pour moi','Pendant le sport']},
-  {id:'corps',    name:'Le Corps',    desc:'Sport, maîtrise des pulsions',
-   rules:['1 gainage au réveil','1 km de course minimum','1 mobilité le soir','Couché à 22 h, sans écrans']},
-  {id:'courrier', name:'Le Courrier', desc:'Deux créneaux de 5 minutes. Exceptions : Maman, Léa, caserne seulement'}
+// Les habitudes à cocher, quand on veut : [id, moment, quoi, précision]
+const HABITS = [
+  ['matin',    'Réveil',   'Ma routine du matin', 'Eau, gainage, café et une phrase, douche, petit-déjeuner'],
+  ['sport',    'Journée',  'Mon sport', 'Running ou autre'],
+  ['sucre',    'Repas',    'Maîtrise du sucre', 'Sauf cuisiné pour moi, ou pendant le sport'],
+  ['courrier', 'Courrier', '2 × 5 minutes', 'Exceptions : Maman, Léa, caserne seulement'],
+  ['ecrans',   'Écrans',   'Réseaux limités', '1 h par semaine, pour l\'actualité'],
+  ['mobilite', 'Soir',     '1 mobilité'],
+  ['coucher',  '22 h',     'Couché, sans écrans']
 ];
-
-// Les routines affichées en permanence : [moment, quoi, précision]
-const ROUTINES = [
-  ['Réveil',   '1 gainage'],
-  ['Journée',  '1 km de course minimum'],
-  ['Repas',    'Maîtrise du sucre'],
-  ['Courrier', '2 × 5 minutes', 'Exceptions : Maman, Léa, caserne seulement'],
-  ['Soir',     '1 mobilité'],
-  ['22 h',     'Couché, sans écrans'],
-  ['Semaine',  '1 h de réseaux sociaux', 'Pour l\'actualité']
+// Anciens bilans du soir (avant les cases à cocher) : toujours lus, plus jamais écrits
+const PILLARS = [
+  {id:'bruit', name:'Le Bruit'}, {id:'sucre', name:'Le Sucre'}, {id:'corps', name:'Le Corps'}, {id:'courrier', name:'Le Courrier'}
 ];
 
 const MAIL_MS = 5 * 60 * 1000;
@@ -344,8 +287,18 @@ function dayKeyOf(date){
   return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
 }
 const todayKey = () => dayKeyOf(new Date());
-function yesterdayKey(){ const d = parseKey(todayKey()); d.setDate(d.getDate() - 1); return dayKeyOf(d); }
-const isSealed = k => !!(db.days[k] && db.days[k].review && db.days[k].review.sealed);
+const isReviewed = k => !!(db.days[k] && db.days[k].review && db.days[k].review.sealed);
+const checksOf = k => Object.entries((db.days[k] && db.days[k].checks) || {}).filter(e => e[1].v).map(e => e[0]);
+// Résultat d'une journée : {n, of}, ou null si rien n'est noté. Un ancien bilan n'est jamais rabaissé par des cases.
+function score(k){
+  const n = checksOf(k).length, a = n ? {n, of: Math.max(n, db.days[k].goal || HABITS.length)} : null;
+  const b = isReviewed(k) ? {n: PILLARS.filter(p => db.days[k].review.held[p.id]).length, of: PILLARS.length} : null;
+  return a && b ? (a.n / a.of >= b.n / b.of ? a : b) : a || b;
+}
+const isDone = k => !!score(k);
+const isFull = sc => !!sc && sc.n === sc.of;
+const dayClass = sc => sc ? (isFull(sc) ? ' full' : ' part') : '';
+const dayWords = sc => sc ? sc.n + ' sur ' + sc.of : 'rien de noté';
 function day(k = todayKey()){
   if (!db.days[k]) db.days[k] = {opens:0, waves:[], mails:{}, review:null};
   if (!db.days[k].mails) db.days[k].mails = {};
@@ -354,9 +307,8 @@ function day(k = todayKey()){
 function parseKey(k){ const [y,m,d] = k.split('-').map(Number); return new Date(y, m-1, d, 12); }
 
 /* ================= ÉTAT / MODE ================= */
-let forcedEvening = false;
 const isEveningHour = () => { const h = new Date().getHours(); return h >= EVE_START_H || h < DAY_START_H; };
-const isEvening = () => forcedEvening || isEveningHour();
+const isEvening = isEveningHour;
 
 const $ = id => document.getElementById(id);
 function show(id){
@@ -368,9 +320,7 @@ function applyTheme(){
   const eve = isEvening();
   document.body.classList.toggle('soir', eve);
   $('metaTheme').content = eve ? '#161615' : '#F4F4F0';
-  $('hMode').textContent = eve ? 'Soir · Examen' : 'Jour · Bouclier';
-  $('btnForce').textContent = forcedEvening ? 'Revenir au mode Jour' : 'Forcer le mode Soir';
-  $('btnForce').hidden = isEveningHour() && !forcedEvening;
+  $('hMode').textContent = eve ? 'Soir' : 'Jour';
   const d = parseKey(todayKey());
   $('hDate').textContent = d.toLocaleDateString('fr-FR', {weekday:'long', day:'numeric', month:'long'});
 }
@@ -384,7 +334,8 @@ function quoteOfDay(){
 }
 
 /* ================= COMPTEUR D'OUVERTURES ================= */
-function countOpen(){ day().opens++; save(); }
+let visitCounted = false;
+function countOpen(){ day().opens++; visitCounted = true; save(); }
 let hiddenAt = null, hiddenMail = false;
 
 /* ================= COURRIER (2 créneaux de 5 min) ================= */
@@ -498,7 +449,6 @@ $('waveBack').onclick = () => { clearInterval(waveTick); goHome(); };
 /* ================= ACCUEIL (JOUR) ================= */
 function goHome(){
   clearInterval(mailTick);
-  if (isEvening()) return renderEvening();
   const [q, a] = quoteOfDay();
   $('quote').textContent = '« ' + q + ' »';
   $('author').textContent = a;
@@ -509,167 +459,64 @@ function goHome(){
     mir.innerHTML = `Tu es déjà venu ici <b>${n}</b> fois aujourd'hui. Rien n'a changé. Pose cet écran.`;
   } else mir.hidden = true;
   renderMailSub();
-  refreshYest();
+  renderWeek();
+  renderHabits();
   show('sHome');
 }
 $('btnWave').onclick = startWave;
 $('btnMail').onclick = () => { renderMail(); show('sMail'); };
 
-/* ================= EXAMEN DU SOIR ================= */
-function monthExceptions(pid, tk){
-  const ym = tk.slice(0,7);
-  return Object.entries(db.days).filter(([k,d]) => k.startsWith(ym) && k !== tk && d.review && d.review.exc && d.review.exc[pid]).length;
-}
-let draft = null;
-document.querySelectorAll('[data-routines]').forEach(u => {
-  u.innerHTML = ROUTINES.map(([w, t, n]) => `<li><span>${w}</span><div>${t}${n ? `<small>${n}</small>` : ''}</div></li>`).join('');
-});
-// Les sept derniers jours : ✓ quatre piliers tenus, sinon le nombre tenu, vide si non examiné
+/* ================= HABITUDES : à cocher à tout moment ================= */
+let selKey = null;                 // null : aujourd'hui, sinon le jour touché dans la semaine
+const curKey = () => selKey || todayKey();
 function renderWeek(){
-  let html = '';
+  const w = $('week'); w.innerHTML = '';
   for (let i = 6; i >= 0; i--){
     const d = parseKey(todayKey()); d.setDate(d.getDate() - i);
-    const k = dayKeyOf(d), ok = isSealed(k);
-    const n = ok ? PILLARS.filter(p => db.days[k].review.held[p.id]).length : 0;
-    const label = d.toLocaleDateString('fr-FR', {weekday:'long', day:'numeric', month:'long'}) + (ok ? ' : ' + n + ' piliers tenus sur 4' : ' : non examiné');
-    html += `<div class="wd${ok ? (n === PILLARS.length ? ' full' : ' part') : ''}${i ? '' : ' now'}" role="img" aria-label="${label}" title="${label}">${d.toLocaleDateString('fr-FR', {weekday:'narrow'})}<i>${ok ? (n === PILLARS.length ? '✓' : n) : ''}</i></div>`;
-  }
-  document.querySelectorAll('[data-week]').forEach(w => { w.innerHTML = html; });
-}
-function refreshYest(){
-  renderWeek();
-  const todo = !isSealed(yesterdayKey());
-  document.querySelectorAll('[data-yest]').forEach(b => { b.hidden = !todo; });
-}
-document.querySelectorAll('[data-yest]').forEach(b => b.onclick = () => renderEvening(true, yesterdayKey()));
-$('btnEditYest').onclick = () => renderEvening(true, yesterdayKey());
-$('eveBack').onclick = () => goHome();
-$('gridBack').onclick = () => goHome();
-// k : la journée examinée (aujourd'hui, ou la veille si elle a été oubliée)
-function renderEvening(forceEdit = false, k = todayKey()){
-  const past = k !== todayKey();
-  const d = past ? (db.days[k] || {}) : day();
-  if (d.review && d.review.sealed && !forceEdit) return renderGrid();
-  $('eveTitle').textContent = past ? 'Examen d\'hier' : 'Examen de conscience';
-  $('eveSub').textContent = past
-    ? parseKey(k).toLocaleDateString('fr-FR', {weekday:'long', day:'numeric', month:'long'}) + '. Tenu, ou cédé.'
-    : 'Chaque soir, rends-toi compte de ta journée. Tenu, ou cédé.';
-  refreshYest();
-  if (past) document.querySelectorAll('[data-yest]').forEach(b => { b.hidden = true; });
-  $('eveBack').hidden = !past;
-  const [q, a] = quoteOfDay();
-  $('quoteEve').textContent = '« ' + q + ' »';
-  $('authorEve').textContent = a;
-
-  const mails = Object.values(past ? (d.mails || {}) : mailCheckExpiry());
-  const prev = d.review || {};
-  draft = {key:k, force:forceEdit, dirty:false, held:{}, cost:{}, exc:{}};
-  PILLARS.forEach(p => {
-    draft.held[p.id] = prev.held ? prev.held[p.id] : undefined;
-    draft.cost[p.id] = prev.cost ? (prev.cost[p.id] || '') : '';
-    if (p.exceptions) draft.exc[p.id] = prev.exc && prev.exc[p.id] ? {...prev.exc[p.id]} : null;
-  });
-  let autoNote = '';
-  const nFail = mails.filter(m => m.status === 'fail' || (past && m.status === 'running')).length;
-  const nOk = mails.filter(m => m.status === 'success').length;
-  if (draft.held.courrier === undefined){
-    if (nFail){ draft.held.courrier = false; autoNote = 'Pré-rempli : ' + nFail + ' créneau(x) dépassé(s)'; }
-    else { draft.held.courrier = true; autoNote = nOk ? 'Pré-rempli : ' + nOk + ' créneau(x) tenu(s)' : 'Pré-rempli : aucun créneau utilisé'; }
-  }
-
-  const wrap = $('pillars');
-  wrap.innerHTML = '';
-  PILLARS.forEach(p => {
-    const el = document.createElement('div');
-    el.className = 'pillar';
-    el.innerHTML = `
-      <div class="p-head">
-        <div><span class="p-name">${p.name}</span><span class="p-desc">${p.desc}</span>${p.rules ? `<ul class="p-rules">${p.rules.map(x => `<li>${x}</li>`).join('')}</ul>` : ''}</div>
-        <div class="seg">
-          <button data-v="1">Tenu</button>${p.exceptions ? '<button data-v="e">Exception</button>' : ''}<button data-v="0">Cédé</button>
-        </div>
-      </div>
-      ${p.id === 'courrier' && autoNote ? `<div class="auto">${autoNote} · modifiable</div>` : ''}
-      ${p.exceptions ? `<div class="auto">Exceptions ce mois : ${monthExceptions(p.id, k)}</div>
-      <div class="cost exc">
-        <label>Exception permise, à une condition : l'écrire.</label>
-        <div class="seg" style="margin-bottom:.7rem">${p.exceptions.map(r => `<button data-r="${r}">${r}</button>`).join('')}</div>
-        <textarea id="e-${p.id}" placeholder="Qui, quoi, en quelle quantité."></textarea>
-      </div>` : ''}
-      <div class="cost">
-        <label for="c-${p.id}">Quel a été le coût réel de cet écart sur ton énergie ?</label>
-        <textarea id="c-${p.id}" placeholder="Sois précis. Sois honnête."></textarea>
-      </div>`;
-    const btns = el.querySelectorAll('.p-head .seg button');
-    const cost = el.querySelector('.cost:not(.exc)');
-    const ta = el.querySelector('#c-' + p.id);
-    ta.value = draft.cost[p.id];
-    ta.oninput = () => { draft.cost[p.id] = ta.value; ta.classList.remove('err'); };
-    const excBox = el.querySelector('.cost.exc');
-    const rBtns = excBox ? excBox.querySelectorAll('[data-r]') : [];
-    const eta = excBox ? excBox.querySelector('textarea') : null;
-    if (eta){
-      eta.value = draft.exc[p.id] ? draft.exc[p.id].note || '' : '';
-      eta.oninput = () => { if (draft.exc[p.id]) draft.exc[p.id].note = eta.value; eta.classList.remove('err'); };
-      rBtns.forEach(b => b.onclick = () => { if (draft.exc[p.id]) draft.exc[p.id].reason = b.dataset.r; sync(); $('sealMsg').textContent=''; });
-    }
-    const sync = () => {
-      const v = draft.held[p.id], ex = !!draft.exc[p.id];
-      btns.forEach(b => b.classList.toggle('sel',
-        b.dataset.v === 'e' ? (v === true && ex) : b.dataset.v === '1' ? (v === true && !ex) : v === false));
-      cost.classList.toggle('on', v === false);
-      if (excBox){
-        excBox.classList.toggle('on', v === true && ex);
-        rBtns.forEach(b => b.classList.toggle('sel', ex && draft.exc[p.id].reason === b.dataset.r));
-      }
+    const k = dayKeyOf(d), sc = score(k), b = document.createElement('button');
+    b.className = 'wd' + dayClass(sc) + (i ? '' : ' now') + (k === curKey() ? ' sel' : '');
+    b.innerHTML = d.toLocaleDateString('fr-FR', {weekday:'narrow'}) + `<i>${sc ? (isFull(sc) ? '✓' : sc.n) : ''}</i>`;
+    b.setAttribute('aria-label', d.toLocaleDateString('fr-FR', {weekday:'long', day:'numeric', month:'long'}) + ' : ' + dayWords(sc));
+    b.onclick = () => {
+      if (i && isReviewed(k) && !checksOf(k).length) return openHist(k);   // ancien bilan : on le relit
+      selKey = i ? k : null; renderWeek(); renderHabits();
     };
-    btns.forEach(b => b.onclick = () => {
-      const v = b.dataset.v;
-      draft.held[p.id] = v !== '0';
-      if (p.exceptions) draft.exc[p.id] = v === 'e' ? (draft.exc[p.id] || {reason:'', note: eta.value}) : null;
-      sync(); $('sealMsg').textContent='';
-    });
-    sync();
-    wrap.appendChild(el);
-  });
-  $('sealMsg').textContent = '';
-  show('sEvening');
+    w.appendChild(b);
+  }
 }
-
-['input','click'].forEach(ev => $('pillars').addEventListener(ev, () => { if (draft) draft.dirty = true; }, true));
-
-$('btnSeal').onclick = () => {
-  const missing = PILLARS.filter(p => draft.held[p.id] === undefined);
-  if (missing.length){ $('sealMsg').textContent = 'Examine chaque pilier : ' + missing.map(p=>p.name).join(', ') + '.'; return; }
-  const noCost = PILLARS.filter(p => draft.held[p.id] === false && !draft.cost[p.id].trim());
-  if (noCost.length){
-    noCost.forEach(p => $('c-'+p.id).classList.add('err'));
-    $('c-'+noCost[0].id).focus();
-    $('sealMsg').textContent = 'Un écart sans prix reconnu n\'est pas examiné.';
-    return;
-  }
-  const badExc = PILLARS.filter(p => draft.exc[p.id] && (!draft.exc[p.id].reason || !(draft.exc[p.id].note || '').trim()));
-  if (badExc.length){
-    const e = draft.exc[badExc[0].id];
-    if (!e.reason){ $('sealMsg').textContent = 'Une exception a une raison. Choisis-la.'; return; }
-    $('e-'+badExc[0].id).classList.add('err'); $('e-'+badExc[0].id).focus();
-    $('sealMsg').textContent = 'Une exception non écrite est un écart.';
-    return;
-  }
-  const cost = {}, exc = {};
-  PILLARS.forEach(p => { if (draft.held[p.id] === false) cost[p.id] = draft.cost[p.id].trim(); });
-  PILLARS.forEach(p => { if (draft.exc[p.id]) exc[p.id] = {reason: draft.exc[p.id].reason, note: draft.exc[p.id].note.trim()}; });
-  day(draft.key).review = {held: {...draft.held}, cost, exc, sealed: true, at: Date.now()};
-  save();
-  renderGrid();
-};
+function renderHabits(){
+  const k = curKey(), on = checksOf(k), y = parseKey(todayKey()); y.setDate(y.getDate() - 1);
+  $('dayTitle').textContent = !selKey ? 'Aujourd\'hui' : k === dayKeyOf(y) ? 'Hier'
+    : parseKey(k).toLocaleDateString('fr-FR', {weekday:'long', day:'numeric', month:'long'});
+  $('dayCount').textContent = on.length + ' / ' + HABITS.length;
+  const u = $('routines');
+  if (!u.children.length) HABITS.forEach(([id, when, what, note]) => {
+    const li = document.createElement('li');
+    li.innerHTML = `<button data-h="${id}"><span>${when}</span><div>${what}${note ? `<small>${note}</small>` : ''}</div><i aria-hidden="true"></i></button>`;
+    li.firstChild.onclick = () => toggleHabit(id);
+    u.appendChild(li);
+  });
+  u.querySelectorAll('[data-h]').forEach(b => {
+    const v = on.includes(b.dataset.h);
+    b.setAttribute('aria-pressed', v); b.querySelector('i').textContent = v ? '✓' : '';
+  });
+}
+function toggleHabit(id){
+  const k = curKey(), d = day(k);
+  if (!d.checks) d.checks = {};
+  d.checks[id] = {v: !(d.checks[id] && d.checks[id].v), t: Date.now()};
+  d.goal = HABITS.length;
+  // Venir cocher n'est pas une rechute : cette ouverture ne compte pas
+  if (visitCounted){ visitCounted = false; const t = day(); t.opens = Math.max(0, t.opens - 1); }
+  save(); renderWeek(); renderHabits();
+}
 
 /* ================= HISTORIQUE PAR MOIS ================= */
-let histYm = '', histSel = '', histFrom = '';
+let histYm = '', histSel = '';
 const shiftYm = (ym, n) => { const [y, m] = ym.split('-').map(Number), d = new Date(y, m - 1 + n, 1, 12); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); };
 function renderHist(){
   const tk = todayKey(), first = parseKey(histYm + '-01'), y = first.getFullYear(), m = first.getMonth();
-  const oldest = (Object.keys(db.days).filter(isSealed).sort()[0] || tk).slice(0, 7);
+  const oldest = (Object.keys(db.days).filter(isDone).sort()[0] || tk).slice(0, 7);
   $('histTitle').textContent = first.toLocaleDateString('fr-FR', {month:'long', year:'numeric'});
   $('histPrev').disabled = histYm <= oldest;
   $('histNext').disabled = histYm >= tk.slice(0, 7);
@@ -679,21 +526,23 @@ function renderHist(){
   for (let i = (first.getDay() + 6) % 7; i > 0; i--) cell('div', '', '');
   let wins = 0, held = 0, total = 0;
   for (let j = 1, last = new Date(y, m + 1, 0, 12).getDate(); j <= last; j++){
-    const k = histYm + '-' + String(j).padStart(2, '0'), ok = isSealed(k);
-    const n = ok ? PILLARS.filter(p => db.days[k].review.held[p.id]).length : 0;
-    if (ok){ held += n; total += PILLARS.length; if (n === PILLARS.length) wins++; }
-    const b = cell('button', (ok ? (n === PILLARS.length ? ' full' : ' part') : k > tk ? ' off' : '') + (k === tk ? ' now' : '') + (k === histSel ? ' sel' : ''), j);
+    const k = histYm + '-' + String(j).padStart(2, '0'), sc = score(k);
+    if (sc){ held += sc.n; total += sc.of; if (isFull(sc)) wins++; }
+    const b = cell('button', (sc ? dayClass(sc) : k > tk ? ' off' : '') + (k === tk ? ' now' : '') + (k === histSel ? ' sel' : ''), j);
     b.disabled = k > tk;
-    b.setAttribute('aria-label', parseKey(k).toLocaleDateString('fr-FR', {day:'numeric', month:'long'}) + (ok ? ' : ' + n + ' piliers tenus sur 4' : ' : non examiné'));
+    b.setAttribute('aria-label', parseKey(k).toLocaleDateString('fr-FR', {day:'numeric', month:'long'}) + ' : ' + dayWords(sc));
     b.onclick = () => { histSel = k; renderHist(); };
   }
   $('histWins').textContent = wins;
   $('histPillars').textContent = held + ' / ' + total;
   const box = $('histDay'); box.innerHTML = '';
   const line = (tag, cls, txt) => { const e = document.createElement(tag); e.className = cls; e.textContent = txt; box.appendChild(e); };
-  if (!histSel) return line('p', 'small', 'Touche un jour pour revoir son bilan.');
+  if (!histSel) return line('p', 'small', 'Touche un jour pour le revoir.');
   line('p', 'lead', parseKey(histSel).toLocaleDateString('fr-FR', {weekday:'long', day:'numeric', month:'long'}));
-  if (!isSealed(histSel)) return line('p', 'small', 'Non examiné.');
+  if (!isDone(histSel)) return line('p', 'small', 'Rien de noté.');
+  const ch = checksOf(histSel);
+  if (ch.length) HABITS.forEach(h => line('p', '', (ch.includes(h[0]) ? '✓ ' : '· ') + h[2]));
+  if (!isReviewed(histSel)) return;
   const rv = db.days[histSel].review;
   PILLARS.forEach(p => {
     const ex = rv.exc && rv.exc[p.id];
@@ -702,54 +551,11 @@ function renderHist(){
     if (note) line('p', 'small', note);
   });
 }
-function openHist(){ histFrom = document.querySelector('.screen.on').id; histYm = todayKey().slice(0, 7); histSel = ''; renderHist(); show('sHist'); }
-document.querySelectorAll('[data-hist],[data-week]').forEach(b => b.addEventListener('click', openHist));
+function openHist(k = ''){ histYm = (k || todayKey()).slice(0, 7); histSel = k; renderHist(); show('sHist'); }
+document.querySelectorAll('[data-hist]').forEach(b => b.onclick = () => openHist());
 $('histPrev').onclick = () => { histYm = shiftYm(histYm, -1); histSel = ''; renderHist(); };
 $('histNext').onclick = () => { histYm = shiftYm(histYm, 1); histSel = ''; renderHist(); };
-$('histBack').onclick = () => {
-  // Un examen commencé puis quitté pour l'historique est retrouvé tel quel
-  if (histFrom === 'sEvening' && draft && draft.dirty) return show('sEvening');
-  goHome();
-};
-
-/* ================= GRILLE 30 JOURS ================= */
-function renderGrid(){
-  const g = $('grid'); g.innerHTML = '';
-  const today = parseKey(todayKey());
-  for (let i = 29; i >= 0; i--){
-    const dt = new Date(today); dt.setDate(today.getDate() - i);
-    const k = dayKeyOf(new Date(dt.getTime() + DAY_START_H*3600e3));
-    const r = db.days[k] && db.days[k].review;
-    const c = document.createElement('div');
-    c.className = 'cell';
-    let label = dt.toLocaleDateString('fr-FR',{day:'numeric',month:'short'});
-    if (r && r.sealed){
-      const n = PILLARS.filter(p => r.held[p.id]).length;
-      c.classList.add('s' + n);
-      label += ' — ' + n + '/4';
-    } else label += ' — non examiné';
-    if (i === 0) c.classList.add('today');
-    c.title = label; c.setAttribute('aria-label', label);
-    g.appendChild(c);
-  }
-  const ym = todayKey().slice(0,7);
-  let wins = 0, held = 0, total = 0;
-  Object.entries(db.days).forEach(([k, d]) => {
-    if (!k.startsWith(ym) || !d.review || !d.review.sealed) return;
-    const n = PILLARS.filter(p => d.review.held[p.id]).length;
-    held += n; total += PILLARS.length;
-    if (n === PILLARS.length) wins++;
-  });
-  $('stWins').textContent = wins;
-  $('stPillars').textContent = held + ' / ' + total;
-  const done = isSealed(todayKey());
-  $('sealedNote').hidden = !done;
-  $('btnEdit').hidden = !done;
-  $('btnEditYest').textContent = isSealed(yesterdayKey()) ? 'Modifier le bilan d\'hier' : 'Examen d\'hier — à faire';
-  $('gridBack').hidden = done && isEvening();
-  show('sGrid');
-}
-$('btnEdit').onclick = () => renderEvening(true);
+$('histBack').onclick = () => goHome();
 
 /* ================= RAPPEL DU SOIR (.ics, alarme quotidienne 21h) ================= */
 $('btnRemind').onclick = () => {
@@ -759,8 +565,8 @@ $('btnRemind').onclick = () => {
   const ics = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Stoa//FR','CALSCALE:GREGORIAN','BEGIN:VEVENT',
     'UID:stoa-examen-du-soir','DTSTAMP:' + ymd + 'T120000Z',
     'DTSTART:' + ymd + 'T210000','DTEND:' + ymd + 'T211000','RRULE:FREQ=DAILY',
-    'SUMMARY:Examen de conscience','DESCRIPTION:Sceller la journée — ' + url,'URL:' + url,
-    'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:Examen de conscience','TRIGGER:PT0M','END:VALARM',
+    'SUMMARY:Stoa : cocher ma journée','DESCRIPTION:Cocher ma journée — ' + url,'URL:' + url,
+    'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:Stoa : cocher ma journée','TRIGGER:PT0M','END:VALARM',
     'END:VEVENT','END:VCALENDAR'].join('\r\n');
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([ics], {type:'text/calendar'}));
@@ -769,8 +575,6 @@ $('btnRemind').onclick = () => {
 };
 
 /* ================= BASCULE / EXPORT / IMPORT ================= */
-$('btnForce').onclick = () => { forcedEvening = !forcedEvening; applyTheme(); goHome(); };
-
 $('btnExport').onclick = () => {
   const blob = new Blob([JSON.stringify(db, null, 2)], {type:'application/json'});
   const a = document.createElement('a');
@@ -817,9 +621,12 @@ function mergeDay(a, b){
   const waves = new Map([...(b.waves || []), ...(a.waves || [])].map(w => [w.t, w]));
   const mails = {...(b.mails || {})};
   Object.entries(a.mails || {}).forEach(([id, m]) => { if (mailRank(m) >= mailRank(mails[id])) mails[id] = m; });
+  const checks = {...(b.checks || {})};
+  Object.entries(a.checks || {}).forEach(([id, c]) => { if (!checks[id] || c.t >= checks[id].t) checks[id] = c; });
   const ra = a.review, rb = b.review;
   return {...b, ...a, opens: Math.max(a.opens || 0, b.opens || 0),
     waves: [...waves.values()].sort((x, y) => x.t - y.t), mails,
+    ...(Object.keys(checks).length ? {checks} : {}),
     review: ra && rb ? ((rb.at || 0) > (ra.at || 0) ? rb : ra) : ra || rb || null};
 }
 function mergeDb(a, b){
@@ -829,9 +636,10 @@ function mergeDb(a, b){
 }
 // Ce qui mérite un envoi : tout, sauf le simple compteur d'ouvertures
 const fingerprint = x => JSON.stringify(Object.keys(x.days).sort().map(k => {
-  const d = x.days[k], ms = d.mails || {};
-  return [k, d.waves || [], Object.keys(ms).sort().map(i => [i, ms[i].status, ms[i].start]), d.review || null];
-}).filter(e => e[1].length || e[2].length || e[3]));
+  const d = x.days[k], ms = d.mails || {}, cs = d.checks || {};
+  return [k, d.waves || [], Object.keys(ms).sort().map(i => [i, ms[i].status, ms[i].start]), d.review || null,
+    Object.keys(cs).sort().map(i => [i, cs[i].v, cs[i].t])];
+}).filter(e => e[1].length || e[2].length || e[3] || e[4].length));
 
 const toB64 = t => { let o = ''; new TextEncoder().encode(t).forEach(c => { o += String.fromCharCode(c); }); return btoa(o); };
 const fromB64 = b => new TextDecoder().decode(Uint8Array.from(atob(b.replace(/\s/g, '')), c => c.charCodeAt(0)));
@@ -887,9 +695,7 @@ function refreshScreen(){
   const cur = document.querySelector('.screen.on');
   if (!cur) return;
   if (cur.id === 'sHome') goHome();
-  else if (cur.id === 'sGrid') renderGrid();
   else if (cur.id === 'sHist') renderHist();
-  else if (cur.id === 'sEvening' && !draft.dirty) renderEvening(draft.force, draft.key);
 }
 $('btnCloud').onclick = () => { clearInterval(mailTick); clearInterval(waveTick); renderCloud(); show('sCloud'); };
 $('cloudBack').onclick = () => goHome();
@@ -907,17 +713,17 @@ $('cloudOff').onclick = () => {
 };
 window.addEventListener('online', () => scheduleSync());
 
-/* ================= ÉCRAN D'ENTRÉE : cent carrés, un par jour examiné ================= */
+/* ================= ÉCRAN D'ENTRÉE : cent carrés, un par jour noté ================= */
 const ENTRY_KEY = 'stoa.entree';
 const entryOn = () => { try { return localStorage.getItem(ENTRY_KEY) !== 'non'; } catch(e){ return true; } };
-const heldCount = k => PILLARS.filter(p => db.days[k].review.held[p.id]).length;
+const level = sc => isFull(sc) ? 4 : sc.n ? Math.min(3, Math.ceil(sc.n / sc.of * 4)) : 0;
 function renderEntry(){
-  const keys = Object.keys(db.days).filter(isSealed).sort(), n = keys.length, done = isSealed(todayKey());
+  const keys = Object.keys(db.days).filter(isDone).sort(), n = keys.length, done = isDone(todayKey());
   // Une centaine finie reste affichée le jour même, puis une nouvelle grille s'ouvre
   const from = Math.floor((done ? n - 1 : n) / 100) * 100;
   let html = '';
   for (let i = from; i < from + 100; i++)
-    html += `<div class="cell${i < n ? ' s' + heldCount(keys[i]) + (done && keys[i] === todayKey() ? ' last' : '') : i === n && !done ? ' next' : ''}"></div>`;
+    html += `<div class="cell${i < n ? ' s' + level(score(keys[i])) + (done && keys[i] === todayKey() ? ' last' : '') : i === n && !done ? ' next' : ''}"></div>`;
   $('entryGrid').innerHTML = html;
   $('entryN').textContent = n;
   $('entryUnit').textContent = n > 1 ? 'jours gagnés' : 'jour gagné';
@@ -948,11 +754,12 @@ document.addEventListener('visibilitychange', () => {
   if (away > 30000 && !fromMail) countOpen();
   applyTheme();
   const at = document.querySelector('.screen.on');
-  if (away > 30000 && !fromMail && $('entry').hidden && at && at.id !== 'sCloud' && !(at.id === 'sEvening' && draft && draft.dirty)) entryAuto();
+  if (away > 30000 && !fromMail && $('entry').hidden && at && at.id !== 'sCloud') entryAuto();
+  if (away > 30000) selKey = null;
   const cur = document.querySelector('.screen.on');
   scheduleSync();
   if (cur && cur.id === 'sMail') renderMail();
-  else if (cur && (cur.id === 'sCloud' || cur.id === 'sHist' || (cur.id === 'sEvening' && draft && draft.dirty))) return;   // on ne perd pas une saisie
+  else if (cur && (cur.id === 'sCloud' || cur.id === 'sHist')) return;
   else if (cur && (cur.id === 'sHome' || away > 30000)) goHome();
 });
 
@@ -996,10 +803,10 @@ renderCloud();
 goHome();
 if (!runningMail()) entryAuto();
 setInterval(() => {               // bascule automatique à 20h / 05h
-  const wasEve = document.body.classList.contains('soir');
+  const was = $('hDate').textContent;
   applyTheme();
   const cur = document.querySelector('.screen.on');
-  if (wasEve !== isEvening() && cur && cur.id !== 'sWave' && cur.id !== 'sMail' && cur.id !== 'sCloud' && cur.id !== 'sHist' && !(cur.id === 'sEvening' && draft && draft.dirty)) goHome();
+  if (was !== $('hDate').textContent && cur && cur.id === 'sHome'){ selKey = null; goHome(); }   // nouveau jour à 05h
 }, 60000);
 })();
 </script>
