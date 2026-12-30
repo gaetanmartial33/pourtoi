@@ -15,11 +15,11 @@
 <link rel="apple-touch-icon" id="appleIcon">
 <style>
   :root{
-    --bg:#F4F4F0; --ink:#1A1A1A; --mute:#77756F; --line:#CFCDC6; --soft:#E6E5DF;
+    --bg:#F4F4F0; --ink:#1A1A1A; --mute:#77756F; --line:#CFCDC6; --soft:#E6E5DF; --red:#B5482F;
     --serif: Georgia, "Iowan Old Style", "Times New Roman", serif;
     --mono: ui-monospace, "SF Mono", Menlo, Consolas, "Courier New", monospace;
   }
-  body.soir{ --bg:#161615; --ink:#DCDAD3; --mute:#85837C; --line:#3A3936; --soft:#22221F; }
+  body.soir{ --bg:#161615; --ink:#DCDAD3; --mute:#85837C; --line:#3A3936; --soft:#22221F; --red:#D0664B; }
   *{box-sizing:border-box;margin:0;padding:0}
   html,body{background:var(--bg);color:var(--ink)}
   body{
@@ -116,29 +116,21 @@
   .legend{font-family:var(--mono);font-size:.62rem;color:var(--mute);margin-top:1rem;letter-spacing:.04em}
   .sealed-note{margin-top:2.5rem;font-style:italic}
   input[type=file]{display:none}
-  #life{position:fixed;inset:0;z-index:10;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.1rem;padding:1.5rem;text-align:center;overflow:auto}
-  #lifeView{display:flex;flex-direction:column;align-items:center;gap:1.1rem;cursor:pointer;width:100%;flex:1;justify-content:center}
-  #lifeForm{display:grid;gap:.9rem;width:100%;max-width:20rem}
-  #lifeForm input{width:100%;font-family:var(--mono);font-size:1rem;color:var(--ink);background:var(--soft);border:1px solid var(--line);padding:.8rem;border-radius:0;color-scheme:light}
-  body.soir #lifeForm input{color-scheme:dark}
+  #entry{position:fixed;inset:0;z-index:10;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.4rem;padding:1.5rem;text-align:center;cursor:pointer;overflow:auto}
+  #entry:focus{outline:0}
+  #entryGrid{display:grid;grid-template-columns:repeat(10,1fr);gap:6px;width:min(100%,24rem,calc(100dvh - 17rem))}
+  #entryGrid .next{border:2px solid var(--red)}
+  #entryGrid .last{outline:2px solid var(--red);outline-offset:1px}
+  @media (prefers-reduced-motion:no-preference){ #entryGrid .next{animation:pulse 1.8s ease-in-out infinite} @keyframes pulse{50%{background:color-mix(in srgb,var(--red) 35%,transparent)}} }
   @media (prefers-reduced-motion:no-preference){ .screen.on{animation:f .4s ease} @keyframes f{from{opacity:0}to{opacity:1}} }
 </style>
 </head>
 <body>
-<!-- ============ ENTRÉE : CALENDRIER DE VIE ============ -->
-<div id="life" hidden>
-  <div id="lifeView" role="button" tabindex="0" aria-label="Entrer dans Stoa">
-    <p class="lead">Memento mori</p>
-    <canvas id="lifeGrid" role="img"></canvas>
-    <p class="small" id="lifeText"></p>
-  </div>
-  <form id="lifeForm" hidden>
-    <p class="lead">Ta vie en semaines</p>
-    <p class="small">Un carré par semaine, quatre-vingts ans. Ta date de naissance reste sur cet appareil.</p>
-    <input type="date" id="lifeBirth" min="1920-01-01" aria-label="Date de naissance" required>
-    <button type="submit">[ Voir ]</button>
-    <button type="button" class="link" id="lifeNo">Ne pas afficher à l'entrée</button>
-  </form>
+<!-- ============ ENTRÉE : CENT CARRÉS ============ -->
+<div id="entry" role="button" tabindex="0" aria-label="Entrer dans Stoa" hidden>
+  <div><div class="big" id="entryN"></div><p class="lead" id="entryUnit"></p></div>
+  <div id="entryGrid" aria-hidden="true"></div>
+  <p class="small" id="entryText"></p>
 </div>
 <main>
   <header>
@@ -251,7 +243,7 @@
   <footer>
     <details class="more"><summary>Réglages<span id="moreMark"></span></summary><div>
     <button class="link" id="btnCloud">Classeur</button>
-    <button class="link" id="btnLife">Calendrier de vie</button>
+    <button class="link" id="btnEntry"></button>
     <button class="link" id="btnForce">Forcer le mode Soir</button>
     <button class="link" id="btnRemind">Rappel du soir</button>
     <button class="link" id="btnExport">Exporter</button>
@@ -892,6 +884,7 @@ async function syncNow(){
 }
 // Des bilans sont arrivés d'un autre appareil : on rafraîchit sans effacer une saisie en cours
 function refreshScreen(){
+  if (!$('entry').hidden) renderEntry();
   const cur = document.querySelector('.screen.on');
   if (!cur) return;
   if (cur.id === 'sHome') goHome();
@@ -915,53 +908,47 @@ $('cloudOff').onclick = () => {
 };
 window.addEventListener('online', () => scheduleSync());
 
-/* ================= CALENDRIER DE VIE (écran d'entrée) ================= */
-const LIFE_KEY = 'stoa.vie';       // date de naissance, ou « non » ; jamais envoyée au classeur
-const LIFE_YEARS = 80, LIFE_COLS = 52;
-const lifeGet = () => { try { return localStorage.getItem(LIFE_KEY) || ''; } catch(e){ return 'non'; } };
-const lifeSet = v => { try { localStorage.setItem(LIFE_KEY, v); } catch(e){} };
-// Une ligne par année de vie, à partir de l'anniversaire ; les 1 ou 2 jours en trop vont à la 52e semaine
-function lifeWeek(birth){
-  const b = parseKey(birth), t = parseKey(todayKey());
-  let y = t.getFullYear() - b.getFullYear();
-  let a = new Date(b.getFullYear() + y, b.getMonth(), b.getDate(), 12);
-  if (a > t){ y--; a = new Date(b.getFullYear() + y, b.getMonth(), b.getDate(), 12); }
-  return y * LIFE_COLS + Math.min(LIFE_COLS - 1, Math.floor(Math.round((t - a) / 864e5) / 7));
+/* ================= ÉCRAN D'ENTRÉE : cent carrés, un par jour examiné ================= */
+const ENTRY_KEY = 'stoa.entree';
+const entryOn = () => { try { return localStorage.getItem(ENTRY_KEY) !== 'non'; } catch(e){ return true; } };
+const heldCount = k => PILLARS.filter(p => db.days[k].review.held[p.id]).length;
+// Jours examinés à la suite, jusqu'à aujourd'hui (ou hier si ce soir reste à faire)
+function streak(){
+  const d = parseKey(todayKey()); let n = 0;
+  if (!isSealed(todayKey())) d.setDate(d.getDate() - 1);
+  while (isSealed(dayKeyOf(d))){ n++; d.setDate(d.getDate() - 1); }
+  return n;
 }
-function drawLife(){
-  const now = lifeWeek(lifeGet()), rows = Math.max(LIFE_YEARS, Math.floor(now / LIFE_COLS) + 1), total = rows * LIFE_COLS;
-  const step = Math.max(3, Math.min((Math.min(innerWidth, 640) - 40) / LIFE_COLS, (innerHeight - 190) / rows));
-  const c = $('lifeGrid'), dpr = window.devicePixelRatio || 1, w = step * LIFE_COLS, h = step * rows, box = step * .72;
-  c.width = Math.ceil(w * dpr); c.height = Math.ceil(h * dpr);
-  c.style.width = w + 'px'; c.style.height = h + 'px';
-  const x = c.getContext('2d'), css = getComputedStyle(document.body);
-  const ink = css.getPropertyValue('--ink').trim(), line = css.getPropertyValue('--line').trim();
-  x.scale(dpr, dpr);
-  for (let i = 0; i < total; i++){
-    const px = (i % LIFE_COLS) * step, py = Math.floor(i / LIFE_COLS) * step;
-    if (i < now){ x.fillStyle = ink; x.fillRect(px, py, box, box); }
-    else if (i > now){ x.strokeStyle = line; x.lineWidth = .7; x.strokeRect(px + .35, py + .35, box - .7, box - .7); }
-    else { x.fillStyle = '#B5482F'; x.fillRect(px - step * .14, py - step * .14, step, step); }   // cette semaine
+function renderEntry(){
+  const keys = Object.keys(db.days).filter(isSealed).sort(), n = keys.length, done = isSealed(todayKey());
+  // Une centaine finie reste affichée le jour même, puis une nouvelle grille s'ouvre
+  const from = Math.floor((done ? n - 1 : n) / 100) * 100;
+  let html = '';
+  for (let i = from; i < from + 100; i++)
+    html += `<div class="cell${i < n ? ' s' + heldCount(keys[i]) + (done && keys[i] === todayKey() ? ' last' : '') : i === n && !done ? ' next' : ''}"></div>`;
+  $('entryGrid').innerHTML = html;
+  $('entryN').textContent = n;
+  $('entryUnit').textContent = n > 1 ? 'jours gagnés' : 'jour gagné';
+  const st = streak(), left = 10 - n % 10, txt = [];
+  if (!n) txt.push('Le premier carré se gagne ce soir.');
+  else {
+    txt.push(done ? 'Le carré du jour est posé.' : 'Le carré rouge t\'attend ce soir.');
+    if (st > 1) txt.push(st + ' jours d\'affilée.');
+    txt.push(n % 100 === 0 ? 'Cent carrés complets.' : n % 10 === 0 ? 'Une ligne complète.' : left === 1 ? 'Plus qu\'un pour finir la ligne.' : 'Encore ' + left + ' pour finir la ligne.');
   }
-  const f = n => n.toLocaleString('fr-FR');
-  $('lifeText').innerHTML = `Semaine ${f(now + 1)} sur ${f(total)}.<br>Celle-ci est à toi.`;
-  c.setAttribute('aria-label', 'Semaine ' + (now + 1) + ' de ta vie sur ' + total);
+  $('entryText').innerHTML = txt.join('<br>');
 }
-function lifeShow(setup){
-  $('lifeForm').hidden = !setup; $('lifeView').hidden = setup; $('life').hidden = false;
-  if (setup){
-    const v = lifeGet();
-    $('lifeBirth').max = todayKey(); $('lifeBirth').value = v === 'non' ? '' : v;
-  } else { drawLife(); $('lifeView').focus({preventScroll:true}); }
-}
-function lifeEnter(){ const v = lifeGet(); if (v !== 'non') lifeShow(!v); }
-const lifeHide = () => { $('life').hidden = true; };
-$('life').onclick = () => { if (!$('lifeView').hidden) lifeHide(); };
-$('lifeView').onkeydown = e => { if (e.key !== 'Tab'){ e.preventDefault(); lifeHide(); } };
-$('lifeForm').onsubmit = e => { e.preventDefault(); const v = $('lifeBirth').value; if (v && v <= todayKey()){ lifeSet(v); lifeShow(false); } };
-$('lifeNo').onclick = () => { lifeSet('non'); lifeHide(); };
-$('btnLife').onclick = () => lifeShow(true);
-window.addEventListener('resize', () => { if (!$('life').hidden && !$('lifeView').hidden) drawLife(); });
+function entryShow(){ renderEntry(); $('entry').hidden = false; $('entry').focus({preventScroll:true}); }
+const entryAuto = () => { if (entryOn()) entryShow(); };
+const entryLabel = () => { $('btnEntry').textContent = entryOn() ? 'Masquer l\'écran d\'entrée' : 'Afficher l\'écran d\'entrée'; };
+$('entry').onclick = () => { $('entry').hidden = true; };
+$('entry').onkeydown = e => { if (e.key !== 'Tab'){ e.preventDefault(); $('entry').hidden = true; } };
+$('btnEntry').onclick = () => {
+  const on = !entryOn();
+  try { localStorage.setItem(ENTRY_KEY, on ? 'oui' : 'non'); } catch(e){}
+  entryLabel(); if (on) entryShow();
+};
+entryLabel();
 
 /* ================= VISIBILITÉ : retour dans l'app ================= */
 document.addEventListener('visibilitychange', () => {
@@ -977,7 +964,7 @@ document.addEventListener('visibilitychange', () => {
   if (away > 30000 && !fromMail) countOpen();
   applyTheme();
   const at = document.querySelector('.screen.on');
-  if (away > 30000 && !fromMail && $('life').hidden && at && at.id !== 'sCloud' && !(at.id === 'sEvening' && draft && draft.dirty)) lifeEnter();
+  if (away > 30000 && !fromMail && $('entry').hidden && at && at.id !== 'sCloud' && !(at.id === 'sEvening' && draft && draft.dirty)) entryAuto();
   const cur = document.querySelector('.screen.on');
   scheduleSync();
   if (cur && cur.id === 'sMail') renderMail();
@@ -1023,7 +1010,7 @@ countOpen();
 applyTheme();
 renderCloud();
 goHome();
-if (!runningMail()) lifeEnter();
+if (!runningMail()) entryAuto();
 setInterval(() => {               // bascule automatique à 20h / 05h
   const wasEve = document.body.classList.contains('soir');
   applyTheme();
