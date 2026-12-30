@@ -60,6 +60,15 @@
   .wd.full i{background:var(--ink);border-color:var(--ink);color:var(--bg)}
   .wd.now{color:var(--ink)}
   .wd.now i{border-color:var(--ink)}
+  .week[data-week]{cursor:pointer}
+  .month{display:flex;justify-content:space-between;align-items:center;margin-top:2rem}
+  .month h2{margin:0;font-size:1.4rem}
+  .month button{border:0;font-size:1.5rem;padding:.4rem 1rem;letter-spacing:0}
+  .cal .wd i{margin-top:0;padding:0;font-family:var(--mono);font-size:.78rem;letter-spacing:0}
+  .cal button.wd{border:0;padding:0;letter-spacing:0}
+  .cal button.wd:active{background:none}
+  .cal .wd.off i{border-color:transparent;color:var(--mute)}
+  .cal .wd.sel i{outline:2px solid var(--ink);outline-offset:2px}
   .yest{display:block;width:100%;margin-top:.7rem;text-align:center}
   .routines{list-style:none;margin-top:1.6rem;border-top:1px solid var(--line)}
   .routines li{display:grid;grid-template-columns:5.2rem 1fr;gap:.8rem;align-items:baseline;padding:.55rem 0;border-bottom:1px solid var(--line);font-size:1rem;line-height:1.35}
@@ -123,6 +132,7 @@
     <blockquote id="quote"></blockquote>
     <cite id="author"></cite>
     <div class="week" data-week></div>
+    <button class="link yest" data-hist>Tout l'historique</button>
     <button class="link yest" data-yest hidden>Hier n'est pas examiné. Le faire</button>
     <ul class="routines" data-routines></ul>
     <div class="tools">
@@ -156,6 +166,7 @@
     <blockquote id="quoteEve"></blockquote>
     <cite id="authorEve"></cite>
     <div class="week" data-week></div>
+    <button class="link yest" data-hist>Tout l'historique</button>
     <button class="link yest" data-yest hidden>Hier n'est pas examiné. Le faire</button>
     <h2 id="eveTitle">Examen de conscience</h2>
     <p class="small" id="eveSub">Chaque soir, rends-toi compte de ta journée. Tenu, ou cédé.</p>
@@ -177,10 +188,27 @@
     <p class="legend">■ quatre piliers tenus &nbsp;·&nbsp; nuances : partiel &nbsp;·&nbsp; □ non examiné</p>
     <ul class="routines" data-routines></ul>
     <div style="margin-top:1.2rem;display:flex;gap:.4rem 1.2rem;flex-wrap:wrap;justify-content:center">
+      <button class="link" data-hist>Tout l'historique</button>
       <button class="link" id="btnEdit">Modifier le bilan</button>
       <button class="link" id="btnEditYest">Modifier le bilan d'hier</button>
       <button class="link" id="gridBack">Retour</button>
     </div>
+  </section>
+
+  <!-- ============ HISTORIQUE PAR MOIS ============ -->
+  <section class="screen" id="sHist">
+    <div class="month">
+      <button id="histPrev" aria-label="Mois précédent">‹</button>
+      <h2 id="histTitle"></h2>
+      <button id="histNext" aria-label="Mois suivant">›</button>
+    </div>
+    <div class="week cal" id="histGrid"></div>
+    <div class="stats" style="margin-top:1.4rem">
+      <span>Victoires<br><b id="histWins">0</b></span>
+      <span style="text-align:right">Piliers tenus<br><b id="histPillars">0</b></span>
+    </div>
+    <div id="histDay" style="margin-top:1.5rem" aria-live="polite"></div>
+    <button class="link" id="histBack" style="margin-top:1.5rem">Retour</button>
   </section>
 
   <!-- ============ CLASSEUR (sauvegarde GitHub privée) ============ -->
@@ -624,6 +652,54 @@ $('btnSeal').onclick = () => {
   renderGrid();
 };
 
+/* ================= HISTORIQUE PAR MOIS ================= */
+let histYm = '', histSel = '', histFrom = '';
+const shiftYm = (ym, n) => { const [y, m] = ym.split('-').map(Number), d = new Date(y, m - 1 + n, 1, 12); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); };
+function renderHist(){
+  const tk = todayKey(), first = parseKey(histYm + '-01'), y = first.getFullYear(), m = first.getMonth();
+  const oldest = (Object.keys(db.days).filter(isSealed).sort()[0] || tk).slice(0, 7);
+  $('histTitle').textContent = first.toLocaleDateString('fr-FR', {month:'long', year:'numeric'});
+  $('histPrev').disabled = histYm <= oldest;
+  $('histNext').disabled = histYm >= tk.slice(0, 7);
+  const g = $('histGrid'); g.innerHTML = '';
+  const cell = (tag, cls, txt) => { const e = document.createElement(tag); e.className = 'wd' + cls; if (tag === 'button') e.innerHTML = `<i>${txt}</i>`; else e.textContent = txt; g.appendChild(e); return e; };
+  ['L','M','M','J','V','S','D'].forEach(x => cell('div', '', x));
+  for (let i = (first.getDay() + 6) % 7; i > 0; i--) cell('div', '', '');
+  let wins = 0, held = 0, total = 0;
+  for (let j = 1, last = new Date(y, m + 1, 0, 12).getDate(); j <= last; j++){
+    const k = histYm + '-' + String(j).padStart(2, '0'), ok = isSealed(k);
+    const n = ok ? PILLARS.filter(p => db.days[k].review.held[p.id]).length : 0;
+    if (ok){ held += n; total += PILLARS.length; if (n === PILLARS.length) wins++; }
+    const b = cell('button', (ok ? (n === PILLARS.length ? ' full' : ' part') : k > tk ? ' off' : '') + (k === tk ? ' now' : '') + (k === histSel ? ' sel' : ''), j);
+    b.disabled = k > tk;
+    b.setAttribute('aria-label', parseKey(k).toLocaleDateString('fr-FR', {day:'numeric', month:'long'}) + (ok ? ' : ' + n + ' piliers tenus sur 4' : ' : non examiné'));
+    b.onclick = () => { histSel = k; renderHist(); };
+  }
+  $('histWins').textContent = wins;
+  $('histPillars').textContent = held + ' / ' + total;
+  const box = $('histDay'); box.innerHTML = '';
+  const line = (tag, cls, txt) => { const e = document.createElement(tag); e.className = cls; e.textContent = txt; box.appendChild(e); };
+  if (!histSel) return line('p', 'small', 'Touche un jour pour revoir son bilan.');
+  line('p', 'lead', parseKey(histSel).toLocaleDateString('fr-FR', {weekday:'long', day:'numeric', month:'long'}));
+  if (!isSealed(histSel)) return line('p', 'small', 'Non examiné.');
+  const rv = db.days[histSel].review;
+  PILLARS.forEach(p => {
+    const ex = rv.exc && rv.exc[p.id];
+    line('p', '', (rv.held[p.id] ? '✓ ' : '✗ ') + p.name + (ex ? ' (exception : ' + ex.reason + ')' : ''));
+    const note = rv.held[p.id] ? ex && ex.note : rv.cost && rv.cost[p.id];
+    if (note) line('p', 'small', note);
+  });
+}
+function openHist(){ histFrom = document.querySelector('.screen.on').id; histYm = todayKey().slice(0, 7); histSel = ''; renderHist(); show('sHist'); }
+document.querySelectorAll('[data-hist],[data-week]').forEach(b => b.addEventListener('click', openHist));
+$('histPrev').onclick = () => { histYm = shiftYm(histYm, -1); histSel = ''; renderHist(); };
+$('histNext').onclick = () => { histYm = shiftYm(histYm, 1); histSel = ''; renderHist(); };
+$('histBack').onclick = () => {
+  // Un examen commencé puis quitté pour l'historique est retrouvé tel quel
+  if (histFrom === 'sEvening' && draft && draft.dirty) return show('sEvening');
+  goHome();
+};
+
 /* ================= GRILLE 30 JOURS ================= */
 function renderGrid(){
   const g = $('grid'); g.innerHTML = '';
@@ -799,6 +875,7 @@ function refreshScreen(){
   if (!cur) return;
   if (cur.id === 'sHome') goHome();
   else if (cur.id === 'sGrid') renderGrid();
+  else if (cur.id === 'sHist') renderHist();
   else if (cur.id === 'sEvening' && !draft.dirty) renderEvening(draft.force, draft.key);
 }
 $('btnCloud').onclick = () => { clearInterval(mailTick); clearInterval(waveTick); renderCloud(); show('sCloud'); };
@@ -833,7 +910,7 @@ document.addEventListener('visibilitychange', () => {
   const cur = document.querySelector('.screen.on');
   scheduleSync();
   if (cur && cur.id === 'sMail') renderMail();
-  else if (cur && (cur.id === 'sCloud' || (cur.id === 'sEvening' && draft && draft.dirty))) return;   // on ne perd pas une saisie
+  else if (cur && (cur.id === 'sCloud' || cur.id === 'sHist' || (cur.id === 'sEvening' && draft && draft.dirty))) return;   // on ne perd pas une saisie
   else if (cur && (cur.id === 'sHome' || away > 30000)) goHome();
 });
 
@@ -879,7 +956,7 @@ setInterval(() => {               // bascule automatique à 20h / 05h
   const wasEve = document.body.classList.contains('soir');
   applyTheme();
   const cur = document.querySelector('.screen.on');
-  if (wasEve !== isEvening() && cur && cur.id !== 'sWave' && cur.id !== 'sMail' && cur.id !== 'sCloud' && !(cur.id === 'sEvening' && draft && draft.dirty)) goHome();
+  if (wasEve !== isEvening() && cur && cur.id !== 'sWave' && cur.id !== 'sMail' && cur.id !== 'sCloud' && cur.id !== 'sHist' && !(cur.id === 'sEvening' && draft && draft.dirty)) goHome();
 }, 60000);
 })();
 </script>
