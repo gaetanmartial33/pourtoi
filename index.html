@@ -116,10 +116,30 @@
   .legend{font-family:var(--mono);font-size:.62rem;color:var(--mute);margin-top:1rem;letter-spacing:.04em}
   .sealed-note{margin-top:2.5rem;font-style:italic}
   input[type=file]{display:none}
+  #life{position:fixed;inset:0;z-index:10;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.1rem;padding:1.5rem;text-align:center;overflow:auto}
+  #lifeView{display:flex;flex-direction:column;align-items:center;gap:1.1rem;cursor:pointer;width:100%;flex:1;justify-content:center}
+  #lifeForm{display:grid;gap:.9rem;width:100%;max-width:20rem}
+  #lifeForm input{width:100%;font-family:var(--mono);font-size:1rem;color:var(--ink);background:var(--soft);border:1px solid var(--line);padding:.8rem;border-radius:0;color-scheme:light}
+  body.soir #lifeForm input{color-scheme:dark}
   @media (prefers-reduced-motion:no-preference){ .screen.on{animation:f .4s ease} @keyframes f{from{opacity:0}to{opacity:1}} }
 </style>
 </head>
 <body>
+<!-- ============ ENTRÉE : CALENDRIER DE VIE ============ -->
+<div id="life" hidden>
+  <div id="lifeView" role="button" tabindex="0" aria-label="Entrer dans Stoa">
+    <p class="lead">Memento mori</p>
+    <canvas id="lifeGrid" role="img"></canvas>
+    <p class="small" id="lifeText"></p>
+  </div>
+  <form id="lifeForm" hidden>
+    <p class="lead">Ta vie en semaines</p>
+    <p class="small">Un carré par semaine, quatre-vingts ans. Ta date de naissance reste sur cet appareil.</p>
+    <input type="date" id="lifeBirth" min="1920-01-01" aria-label="Date de naissance" required>
+    <button type="submit">[ Voir ]</button>
+    <button type="button" class="link" id="lifeNo">Ne pas afficher à l'entrée</button>
+  </form>
+</div>
 <main>
   <header>
     <span id="hDate">—</span>
@@ -231,6 +251,7 @@
   <footer>
     <details class="more"><summary>Réglages<span id="moreMark"></span></summary><div>
     <button class="link" id="btnCloud">Classeur</button>
+    <button class="link" id="btnLife">Calendrier de vie</button>
     <button class="link" id="btnForce">Forcer le mode Soir</button>
     <button class="link" id="btnRemind">Rappel du soir</button>
     <button class="link" id="btnExport">Exporter</button>
@@ -894,6 +915,54 @@ $('cloudOff').onclick = () => {
 };
 window.addEventListener('online', () => scheduleSync());
 
+/* ================= CALENDRIER DE VIE (écran d'entrée) ================= */
+const LIFE_KEY = 'stoa.vie';       // date de naissance, ou « non » ; jamais envoyée au classeur
+const LIFE_YEARS = 80, LIFE_COLS = 52;
+const lifeGet = () => { try { return localStorage.getItem(LIFE_KEY) || ''; } catch(e){ return 'non'; } };
+const lifeSet = v => { try { localStorage.setItem(LIFE_KEY, v); } catch(e){} };
+// Une ligne par année de vie, à partir de l'anniversaire ; les 1 ou 2 jours en trop vont à la 52e semaine
+function lifeWeek(birth){
+  const b = parseKey(birth), t = parseKey(todayKey());
+  let y = t.getFullYear() - b.getFullYear();
+  let a = new Date(b.getFullYear() + y, b.getMonth(), b.getDate(), 12);
+  if (a > t){ y--; a = new Date(b.getFullYear() + y, b.getMonth(), b.getDate(), 12); }
+  return y * LIFE_COLS + Math.min(LIFE_COLS - 1, Math.floor(Math.round((t - a) / 864e5) / 7));
+}
+function drawLife(){
+  const now = lifeWeek(lifeGet()), rows = Math.max(LIFE_YEARS, Math.floor(now / LIFE_COLS) + 1), total = rows * LIFE_COLS;
+  const step = Math.max(3, Math.min((Math.min(innerWidth, 640) - 40) / LIFE_COLS, (innerHeight - 190) / rows));
+  const c = $('lifeGrid'), dpr = window.devicePixelRatio || 1, w = step * LIFE_COLS, h = step * rows, box = step * .72;
+  c.width = Math.ceil(w * dpr); c.height = Math.ceil(h * dpr);
+  c.style.width = w + 'px'; c.style.height = h + 'px';
+  const x = c.getContext('2d'), css = getComputedStyle(document.body);
+  const ink = css.getPropertyValue('--ink').trim(), line = css.getPropertyValue('--line').trim();
+  x.scale(dpr, dpr);
+  for (let i = 0; i < total; i++){
+    const px = (i % LIFE_COLS) * step, py = Math.floor(i / LIFE_COLS) * step;
+    if (i < now){ x.fillStyle = ink; x.fillRect(px, py, box, box); }
+    else if (i > now){ x.strokeStyle = line; x.lineWidth = .7; x.strokeRect(px + .35, py + .35, box - .7, box - .7); }
+    else { x.fillStyle = '#B5482F'; x.fillRect(px - step * .14, py - step * .14, step, step); }   // cette semaine
+  }
+  const f = n => n.toLocaleString('fr-FR');
+  $('lifeText').innerHTML = `Semaine ${f(now + 1)} sur ${f(total)}.<br>Celle-ci est à toi.`;
+  c.setAttribute('aria-label', 'Semaine ' + (now + 1) + ' de ta vie sur ' + total);
+}
+function lifeShow(setup){
+  $('lifeForm').hidden = !setup; $('lifeView').hidden = setup; $('life').hidden = false;
+  if (setup){
+    const v = lifeGet();
+    $('lifeBirth').max = todayKey(); $('lifeBirth').value = v === 'non' ? '' : v;
+  } else { drawLife(); $('lifeView').focus({preventScroll:true}); }
+}
+function lifeEnter(){ const v = lifeGet(); if (v !== 'non') lifeShow(!v); }
+const lifeHide = () => { $('life').hidden = true; };
+$('life').onclick = () => { if (!$('lifeView').hidden) lifeHide(); };
+$('lifeView').onkeydown = e => { if (e.key !== 'Tab'){ e.preventDefault(); lifeHide(); } };
+$('lifeForm').onsubmit = e => { e.preventDefault(); const v = $('lifeBirth').value; if (v && v <= todayKey()){ lifeSet(v); lifeShow(false); } };
+$('lifeNo').onclick = () => { lifeSet('non'); lifeHide(); };
+$('btnLife').onclick = () => lifeShow(true);
+window.addEventListener('resize', () => { if (!$('life').hidden && !$('lifeView').hidden) drawLife(); });
+
 /* ================= VISIBILITÉ : retour dans l'app ================= */
 document.addEventListener('visibilitychange', () => {
   if (document.hidden){ hiddenAt = Date.now(); hiddenMail = !!runningMail(); if (syncTimer) syncNow(); return; }
@@ -907,6 +976,8 @@ document.addEventListener('visibilitychange', () => {
   // Une absence de plus de 30 s compte comme une nouvelle ouverture
   if (away > 30000 && !fromMail) countOpen();
   applyTheme();
+  const at = document.querySelector('.screen.on');
+  if (away > 30000 && !fromMail && $('life').hidden && at && at.id !== 'sCloud' && !(at.id === 'sEvening' && draft && draft.dirty)) lifeEnter();
   const cur = document.querySelector('.screen.on');
   scheduleSync();
   if (cur && cur.id === 'sMail') renderMail();
@@ -952,6 +1023,7 @@ countOpen();
 applyTheme();
 renderCloud();
 goHome();
+if (!runningMail()) lifeEnter();
 setInterval(() => {               // bascule automatique à 20h / 05h
   const wasEve = document.body.classList.contains('soir');
   applyTheme();
