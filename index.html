@@ -44,7 +44,27 @@
   .tool-sub{display:block;margin-top:.3rem;font-size:.66rem;color:var(--mute);letter-spacing:.06em}
   .link{background:none;border:0;padding:.3rem 0;color:var(--mute);text-decoration:underline;text-underline-offset:3px;font-size:.7rem;letter-spacing:.06em}
   .link:active{background:none;color:var(--ink)}
-  footer{margin-top:2.5rem;display:flex;gap:1.2rem;flex-wrap:wrap;justify-content:center}
+  footer{margin-top:1.8rem;text-align:center}
+  .more summary{display:inline-block;list-style:none;cursor:pointer;padding:.5rem .8rem;font-family:var(--mono);font-size:.62rem;letter-spacing:.08em;color:var(--mute);text-transform:uppercase}
+  .more summary::-webkit-details-marker{display:none}
+  .more div{display:flex;gap:.4rem 1.2rem;flex-wrap:wrap;justify-content:center;padding-top:.4rem}
+  #sHome blockquote,#sEvening blockquote{margin:1.8rem 0 .5rem;font-size:1.12rem;font-style:italic}
+  #sHome blockquote::before,#sEvening blockquote::before{display:none}
+  #sHome cite,#sEvening cite{font-size:.64rem}
+  #sHome .tools{grid-template-columns:1fr 1fr;padding-top:1.8rem;gap:.6rem}
+  #sHome .tools button{padding:.9rem .4rem;font-size:.78rem}
+  .week{display:grid;grid-template-columns:repeat(7,1fr);gap:.45rem;margin-top:1.8rem;text-align:center}
+  .wd{font-family:var(--mono);font-size:.62rem;color:var(--mute);text-transform:uppercase}
+  .wd i{display:flex;align-items:center;justify-content:center;aspect-ratio:1;margin-top:.35rem;border:1px solid var(--line);font-style:normal;font-size:.9rem;color:var(--ink)}
+  .wd.part i{background:var(--soft);border-color:var(--mute)}
+  .wd.full i{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+  .wd.now{color:var(--ink)}
+  .wd.now i{border-color:var(--ink)}
+  .yest{display:block;width:100%;margin-top:.7rem;text-align:center}
+  .routines{list-style:none;margin-top:1.6rem;border-top:1px solid var(--line)}
+  .routines li{display:grid;grid-template-columns:5.2rem 1fr;gap:.8rem;align-items:baseline;padding:.55rem 0;border-bottom:1px solid var(--line);font-size:1rem;line-height:1.35}
+  .routines span{font-family:var(--mono);font-size:.62rem;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+  .routines small{display:block;font-size:.8rem;font-style:italic;color:var(--mute)}
   .center{flex:1;display:flex;flex-direction:column;justify-content:center;text-align:center;gap:1.5rem}
   .big{font-family:var(--mono);font-size:4.2rem;font-weight:300;letter-spacing:.02em;font-variant-numeric:tabular-nums}
   .lead{font-size:1.2rem;font-style:italic}
@@ -102,10 +122,12 @@
     <div class="mirror" id="mirror" hidden></div>
     <blockquote id="quote"></blockquote>
     <cite id="author"></cite>
+    <div class="week" data-week></div>
+    <button class="link yest" data-yest hidden>Hier n'est pas examiné. Le faire</button>
+    <ul class="routines" data-routines></ul>
     <div class="tools">
-      <button id="btnWave">[ Vague ]<span class="tool-sub">Désamorcer une impulsion</span></button>
-      <button id="btnMail">[ Courrier — 2 × 5 min ]<span class="tool-sub" id="mailSub">Midi · Soir</span></button>
-      <button class="ghost" data-yest hidden>Examen d'hier — à faire</button>
+      <button id="btnWave">Vague<span class="tool-sub">Une impulsion</span></button>
+      <button id="btnMail">Courrier<span class="tool-sub" id="mailSub">Midi · Soir</span></button>
     </div>
   </section>
 
@@ -131,14 +153,15 @@
 
   <!-- ============ SOIR : EXAMEN ============ -->
   <section class="screen" id="sEvening">
-    <blockquote id="quoteEve" style="margin-top:2.5rem;font-size:1.25rem"></blockquote>
+    <blockquote id="quoteEve"></blockquote>
     <cite id="authorEve"></cite>
+    <div class="week" data-week></div>
+    <button class="link yest" data-yest hidden>Hier n'est pas examiné. Le faire</button>
     <h2 id="eveTitle">Examen de conscience</h2>
     <p class="small" id="eveSub">Chaque soir, rends-toi compte de ta journée. Tenu, ou cédé.</p>
     <div id="pillars" style="margin-top:1.5rem"></div>
     <button class="seal" id="btnSeal">[ Sceller la journée ]</button>
     <p class="msg" id="sealMsg"></p>
-    <button class="ghost" data-yest hidden>Examen d'hier — à faire</button>
     <button class="link" id="eveBack" hidden>Retour</button>
   </section>
 
@@ -152,9 +175,10 @@
       <span style="text-align:right">Piliers tenus<br><b id="stPillars">0</b></span>
     </div>
     <p class="legend">■ quatre piliers tenus &nbsp;·&nbsp; nuances : partiel &nbsp;·&nbsp; □ non examiné</p>
-    <div style="margin-top:2rem;display:grid;gap:.6rem">
-      <button class="ghost" id="btnEdit">Modifier le bilan</button>
-      <button class="ghost" id="btnEditYest">Modifier le bilan d'hier</button>
+    <ul class="routines" data-routines></ul>
+    <div style="margin-top:1.2rem;display:flex;gap:.4rem 1.2rem;flex-wrap:wrap;justify-content:center">
+      <button class="link" id="btnEdit">Modifier le bilan</button>
+      <button class="link" id="btnEditYest">Modifier le bilan d'hier</button>
       <button class="link" id="gridBack">Retour</button>
     </div>
   </section>
@@ -177,12 +201,14 @@
   </section>
 
   <footer>
+    <details class="more"><summary>Réglages<span id="moreMark"></span></summary><div>
     <button class="link" id="btnCloud">Classeur</button>
     <button class="link" id="btnForce">Forcer le mode Soir</button>
     <button class="link" id="btnRemind">Rappel du soir</button>
     <button class="link" id="btnExport">Exporter</button>
     <button class="link" id="btnImport">Importer</button>
     <input type="file" id="fileImport" accept="application/json,.json">
+    </div></details>
   </footer>
 </main>
 
@@ -241,6 +267,17 @@ const PILLARS = [
   {id:'corps',    name:'Le Corps',    desc:'Sport, maîtrise des pulsions',
    rules:['1 gainage au réveil','1 km de course minimum','1 mobilité le soir','Couché à 22 h, sans écrans']},
   {id:'courrier', name:'Le Courrier', desc:'Deux créneaux de 5 minutes. Exceptions : Maman, Léa, caserne seulement'}
+];
+
+// Les routines affichées en permanence : [moment, quoi, précision]
+const ROUTINES = [
+  ['Réveil',   '1 gainage'],
+  ['Journée',  '1 km de course minimum'],
+  ['Repas',    'Maîtrise du sucre'],
+  ['Courrier', '2 × 5 minutes', 'Exceptions : Maman, Léa, caserne seulement'],
+  ['Soir',     '1 mobilité'],
+  ['22 h',     'Couché, sans écrans'],
+  ['Semaine',  '1 h de réseaux sociaux', 'Pour l\'actualité']
 ];
 
 const MAIL_MS = 5 * 60 * 1000;
@@ -444,7 +481,23 @@ function monthExceptions(pid, tk){
   return Object.entries(db.days).filter(([k,d]) => k.startsWith(ym) && k !== tk && d.review && d.review.exc && d.review.exc[pid]).length;
 }
 let draft = null;
+document.querySelectorAll('[data-routines]').forEach(u => {
+  u.innerHTML = ROUTINES.map(([w, t, n]) => `<li><span>${w}</span><div>${t}${n ? `<small>${n}</small>` : ''}</div></li>`).join('');
+});
+// Les sept derniers jours : ✓ quatre piliers tenus, sinon le nombre tenu, vide si non examiné
+function renderWeek(){
+  let html = '';
+  for (let i = 6; i >= 0; i--){
+    const d = parseKey(todayKey()); d.setDate(d.getDate() - i);
+    const k = dayKeyOf(d), ok = isSealed(k);
+    const n = ok ? PILLARS.filter(p => db.days[k].review.held[p.id]).length : 0;
+    const label = d.toLocaleDateString('fr-FR', {weekday:'long', day:'numeric', month:'long'}) + (ok ? ' : ' + n + ' piliers tenus sur 4' : ' : non examiné');
+    html += `<div class="wd${ok ? (n === PILLARS.length ? ' full' : ' part') : ''}${i ? '' : ' now'}" role="img" aria-label="${label}" title="${label}">${d.toLocaleDateString('fr-FR', {weekday:'narrow'})}<i>${ok ? (n === PILLARS.length ? '✓' : n) : ''}</i></div>`;
+  }
+  document.querySelectorAll('[data-week]').forEach(w => { w.innerHTML = html; });
+}
 function refreshYest(){
+  renderWeek();
   const todo = !isSealed(yesterdayKey());
   document.querySelectorAll('[data-yest]').forEach(b => { b.hidden = !todo; });
 }
@@ -663,6 +716,7 @@ const cloudKey = () => { try { return localStorage.getItem(CLOUD_KEY) || ''; } c
 function renderCloud(){
   const on = !!cloudKey();
   $('btnCloud').textContent = 'Classeur' + (!on ? '' : cloudOk === null ? ' …' : cloudOk ? ' ✓' : ' ✗');
+  $('moreMark').textContent = on && cloudOk === false ? ' · classeur ✗' : '';
   $('cloudState').textContent = cloudMsg || (on ? 'Appareil relié.' : 'Cet appareil n\'est pas relié.');
   $('cloudForm').hidden = on;
   $('cloudOn').hidden = !on;
