@@ -309,8 +309,8 @@ function dayKeyOf(date){
   return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
 }
 const todayKey = () => dayKeyOf(new Date());
-// La routine compte à partir du 1er janvier 2027, les maths à partir du lundi 4 (un lundi, pour des semaines entières)
-const ROUTINE_START = '2027-01-01', MATHS_START = '2027-01-04';
+// Tout commence le lundi 4 janvier 2027 (un lundi, pour des semaines de maths entières)
+const ROUTINE_START = '2027-01-04', MATHS_START = '2027-01-04';
 const habitsFor = k => k < MATHS_START ? HABITS.filter(h => h[0] !== 'maths') : HABITS;
 // Maths : 16 h par semaine, du lundi au dimanche. Minutes prévues par jour, en séances de 2 h maximum.
 const MATHS_PLAN = [120, 120, 120, 120, 120, 180, 180];
